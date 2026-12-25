@@ -31,8 +31,9 @@ const stop = id => { const c = kids.get(id); if (c) { kids.delete(id); c.kill();
 /* 설치와 로그인은 사용자가 볼 수 있는 창에서 한다 */
 const con = (line, cwd) => { cp.spawn('cmd.exe', ['/d', '/s', '/c', `"start "Trip Maker" ${line}"`], { cwd, env: env(), windowsVerbatimArguments: true, windowsHide: true, detached: true, stdio: 'ignore' }).unref(); return true; };
 const login = () => { const exe = find(); return !!exe && WIN && !/["%&^|<>]/.test(exe) && con(`"${exe}" auth login --claudeai`); };
-/* 진행 막대를 그리면 윈도우 기본 PowerShell의 다운로드가 몇 배 느려진다 */
-const script = u => WIN && con(`powershell.exe -NoProfile -ExecutionPolicy Bypass -NoExit -Command "$ProgressPreference='SilentlyContinue'; irm ${u} | iex"`), install = () => script('https://claude.ai/install.ps1');
+/* 진행 막대를 그리면 윈도우 기본 PowerShell의 다운로드가 몇 배 느려진다.
+   -NoExit로 열면 대화형이 되어 Codex 설치 프로그램이 OSArchitecture를 읽지 못하고 멈춘다. 그래서 Read-Host로 창을 남긴다 */
+const script = u => WIN && con(`powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; try { irm ${u} | iex } catch { Write-Host $_ -ForegroundColor Red }; Read-Host '끝났습니다. Enter를 누르면 창이 닫힙니다'"`), install = () => script('https://claude.ai/install.ps1');
 /* 예약: 보이는 창에서 Claude in Chrome을 켠다. 사이트마다 사용자가 허용하고, 크롬과 이 폴더의 파일 말고는 도구를 주지 않는다.
    입력한 카드 번호가 새지 않게 통신 기록 읽기, 스크립트, 파일 올리기는 막는다. 명령줄에는 정해진 글만 넣고 할 일은 파일로 넘긴다 */
 const NO = ['javascript_tool', 'read_network_requests', 'read_console_messages', 'file_upload', 'upload_image', 'gif_creator'].map(t => 'mcp__claude-in-chrome__' + t);
