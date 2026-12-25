@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const WIN = process.platform === 'win32';
 /* API 키가 환경 변수에 있으면 구독 대신 크레딧을 쓰게 되므로 넘기지 않는다 */
-const env = () => { const e = { ...process.env, CLAUDE_CODE_MAX_OUTPUT_TOKENS: '64000' }; ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'ELECTRON_RUN_AS_NODE', 'NODE_OPTIONS'].forEach(k => delete e[k]); /* PowerShell 7에서 물려받은 경로가 있으면 윈도우 기본 PowerShell의 설치 프로그램이 멈춘다 */ if (WIN) Object.keys(e).filter(k => /^psmodulepath$/i.test(k)).forEach(k => delete e[k]); return e; };
+const env = () => { const e = { ...process.env, CLAUDE_CODE_MAX_OUTPUT_TOKENS: '64000', CODEX_NON_INTERACTIVE: '1' }; ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'ELECTRON_RUN_AS_NODE', 'NODE_OPTIONS'].forEach(k => delete e[k]); /* PowerShell 7에서 물려받은 경로가 있으면 윈도우 기본 PowerShell의 설치 프로그램이 멈춘다 */ if (WIN) Object.keys(e).filter(k => /^psmodulepath$/i.test(k)).forEach(k => delete e[k]); return e; };
 /* 앞의 자리 → PATH → 뒤의 자리 순서로 실행 파일을 찾는다 */
 const PATHS = () => (process.env.PATH || process.env.Path || '').split(path.delimiter).filter(Boolean), first = (name, a, b = []) => [...a, ...PATHS().map(d => path.join(d, name)), ...b].find(f => path.isAbsolute(f) && fs.existsSync(f) && fs.statSync(f).isFile()) || null;
 const find = () => { const h = os.homedir(), npm = path.join(process.env.APPDATA || path.join(h, 'AppData', 'Roaming'), 'npm'); return WIN ? first('claude.exe', [path.join(h, '.local', 'bin', 'claude.exe')], [path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Links', 'claude.exe'), ...[npm, ...PATHS()].map(d => path.join(d, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe'))]) : first('claude', [path.join(h, '.local', 'bin', 'claude')], ['/opt/homebrew/bin/claude', '/usr/local/bin/claude']); };
@@ -31,7 +31,8 @@ const stop = id => { const c = kids.get(id); if (c) { kids.delete(id); c.kill();
 /* 설치와 로그인은 사용자가 볼 수 있는 창에서 한다 */
 const con = (line, cwd) => { cp.spawn('cmd.exe', ['/d', '/s', '/c', `"start "Trip Maker" ${line}"`], { cwd, env: env(), windowsVerbatimArguments: true, windowsHide: true, detached: true, stdio: 'ignore' }).unref(); return true; };
 const login = () => { const exe = find(); return !!exe && WIN && !/["%&^|<>]/.test(exe) && con(`"${exe}" auth login --claudeai`); };
-const install = () => WIN && con('powershell.exe -NoProfile -ExecutionPolicy Bypass -NoExit -Command "irm https://claude.ai/install.ps1 | iex"');
+/* 진행 막대를 그리면 윈도우 기본 PowerShell의 다운로드가 몇 배 느려진다 */
+const script = u => WIN && con(`powershell.exe -NoProfile -ExecutionPolicy Bypass -NoExit -Command "$ProgressPreference='SilentlyContinue'; irm ${u} | iex"`), install = () => script('https://claude.ai/install.ps1');
 /* 예약: 보이는 창에서 Claude in Chrome을 켠다. 사이트마다 사용자가 허용하고, 크롬과 이 폴더의 파일 말고는 도구를 주지 않는다.
    입력한 카드 번호가 새지 않게 통신 기록 읽기, 스크립트, 파일 올리기는 막는다. 명령줄에는 정해진 글만 넣고 할 일은 파일로 넘긴다 */
 const NO = ['javascript_tool', 'read_network_requests', 'read_console_messages', 'file_upload', 'upload_image', 'gif_creator'].map(t => 'mcp__claude-in-chrome__' + t);
@@ -43,4 +44,4 @@ const book = (text, dir, on) => {
   eye = setInterval(() => { if (Date.now() - t0 > 12 * 36e5) return clearInterval(eye); let o; try { if (fs.statSync(out).size > 4000) throw 0; o = JSON.parse(fs.readFileSync(out, 'utf8').replace(/^\ufeff/, '')); } catch { return; } clearInterval(eye); fs.rmSync(out, { force: true }); fs.rmSync(md, { force: true }); on({ id: String(o?.id || ''), status: String(o?.status || ''), amount: Number(o?.amount) || 0, currency: String(o?.currency || '').slice(0, 3) }); }, 1500); eye.unref?.();
   return process.env.TM_TEST ? true : con([`"${exe}"`, ...bookArgs().map(a => /^[\w-]+$/.test(a) ? a : `"${a}"`)].join(' '), dir);
 };
-module.exports = { WIN, run, con, spawn, first, book, bookArgs, find, status, ask, args, stop, stopAll, login, install };
+module.exports = { script, WIN, run, con, spawn, first, book, bookArgs, find, status, ask, args, stop, stopAll, login, install };
