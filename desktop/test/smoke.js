@@ -1,5 +1,5 @@
 /* 앱을 실제로 띄워 본다: node test/smoke.js [실행 파일] [그림 저장 폴더] */
-const { _electron } = require('playwright-core'), path = require('path'), fs = require('fs'), exe = process.argv[2] || require('electron'), out = process.argv[3] || path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
+const { _electron } = require('playwright-core'), path = require('path'), fs = require('fs'), exe = process.argv[2] || require('electron'), out = path.resolve(process.argv[3] || path.join(__dirname, 'out')); fs.mkdirSync(out, { recursive: true });
 (async () => {
   const a = await _electron.launch({ executablePath: exe, args: [...(process.argv[2] ? [] : [path.join(__dirname, '..')]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], timeout: 40000 }), p = await a.firstWindow(), E = []; p.on('pageerror', e => E.push(e.message));
   const ok = (n, c) => { console.log(c ? 'ok  ' : 'BAD ', n); if (!c) process.exitCode = 1; };
