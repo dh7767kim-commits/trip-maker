@@ -165,7 +165,7 @@ ${condOf(a)}${trav ? `\n\n[정해진 교통]\n${trav}` : ''}
  "currency":{"code":"현지 통화 코드","krw":통화 1단위가 몇 원인지},
  "arrival":{"n":"여행지에서 첫날 출발하는 곳(도착 공항·역, 차로 가면 집 근처)","la":위도,"lo":경도},
  "departure":{"n":"마지막 날 끝나는 곳","la":위도,"lo":경도},
- "days":[{"date":"YYYY-MM-DD","title":"그날 주제","area":"지역","start":"HH:MM 움직이기 시작","end":"HH:MM 늦어도 끝","dark":"HH:MM 그날 해 지는 시각",${full ? '"stops":[장소...],"back":{"via":"마지막 장소에서 숙소나 끝나는 곳까지 수단","tmin":분,"line":"노선"}' : '"main":["그날 갈 핵심 장소 2~4곳 이름"]'}}],
+ "days":[{"date":"YYYY-MM-DD","title":"그날 주제","area":"지역","start":"HH:MM 움직이기 시작","end":"HH:MM 늦어도 끝","dark":"HH:MM 그날 해 지는 시각","air":첫날 밤을 비행기에서 보내고 다음 날 도착하면 첫날에만 true,${full ? '"stops":[장소...],"back":{"via":"마지막 장소에서 숙소나 끝나는 곳까지 수단","tmin":분,"line":"노선"}' : '"main":["그날 갈 핵심 장소 2~4곳 이름"]'}}],
  "stays":[{"area":"지역","nights":박 수,"options":[{"n":"숙소 이름","local":"현지 이름","la":위도,"lo":경도,"cost":1박 일행 전체 요금(현지 통화),"note":"특징과 추천 이유","url":"공식 페이지나 예약 페이지"}]}],
  "costs":[{"n":"패스, 연료, 주차, 보험, 비자처럼 장소에 속하지 않는 비용(항공권과 렌터카 대여료는 따로 받았으니 뺀다)","cat":"교통|식비|입장·체험|기타","cost":일행 전체(현지 통화),"note":""}],
  "book":[{"n":"예약할 것","when":"이용일","due":"언제까지 예약(YYYY-MM-DD)","note":"방법"}],
@@ -178,7 +178,7 @@ ${full ? FMT + '\n\n' : ''}${RULE}
 - 오늘은 ${TODAY()}이다. 예약 기한은 오늘보다 앞이면 안 된다.
 - days는 ${L.map(dw).join(', ')} 순서로 ${n + 1}개를 모두 적는다. 첫날 start는 도착해서 움직일 수 있는 시각, 마지막 날 end는 끝나는 곳에 도착해야 하는 시각이다.
 - 같은 곳을 되돌아가지 않는 순서로 지역을 잇고, 휴관이나 정비로 닫는 기간을 확인해 그날을 피한다.
-- stays의 nights를 모두 더하면 ${n}이 되어야 한다. 숙소 후보는 지역마다 3곳을 가격대가 다르게, 가장 추천하는 순서로 적는다.
+- stays의 nights를 모두 더하면 ${n}이 되어야 한다. 첫날이 air이면 기내 1박을 빼고 ${n - 1}이다. air인 날은 장소를 비우고, 둘째 날 start를 공항에서 나와 움직일 수 있는 시각으로 적는다. arrival은 언제나 여행지의 도착 공항·역이다. 숙소 후보는 지역마다 3곳을 가격대가 다르게, 가장 추천하는 순서로 적는다.
 - 꼭 가고 싶은 곳은 모두 넣는다. 넣을 수 없으면 wish에 넣고 note에 까닭을 적는다.
 - 항공권과 렌터카를 포함해 예산을 넘지 않게 맞춘다. 조건에 없는 것(아이 나이 등)은 짐작하지 말고 tips에 확인할 것으로 적는다.`;
 };
@@ -189,7 +189,7 @@ const dayPrompt = (a, base, trav, L) => `너는 여행 일정을 짜는 전문�
 ${condOf(a)}${trav ? `\n\n[정해진 교통]\n${trav}` : ''}
 
 [큰 틀]
-${base.days.map((d, i) => { let k = 0, h = null; for (const s of base.stays || []) { k += +s.nights || 0; if (i < k) { h = s; break; } } const o = h?.options?.[0]; return `${dw(d.date)} ${d.area || ''}: ${d.title || ''}. ${d.start || ''}~${d.end || ''}, 해 지는 시각 ${d.dark || '모름'}. 핵심 장소: ${(Array.isArray(d.main) ? d.main : []).join(', ')}${o ? `. 숙박: ${o.local || o.n} (${o.la}, ${o.lo})` : '. 끝나는 곳: ' + (base.departure?.n || '')}`; }).join('\n')}
+${base.days.map((d, i) => { if (!i && d.air) return `${dw(d.date)}: 기내 1박`; let k = base.days[0].air ? 1 : 0, h = null; for (const s of base.stays || []) { k += +s.nights || 0; if (i < k) { h = s; break; } } const o = h?.options?.[0]; return `${dw(d.date)} ${d.area || ''}: ${d.title || ''}. ${d.start || ''}~${d.end || ''}, 해 지는 시각 ${d.dark || '모름'}. 핵심 장소: ${(Array.isArray(d.main) ? d.main : []).join(', ')}${o ? `. 숙박: ${o.local || o.n} (${o.la}, ${o.lo})` : '. 끝나는 곳: ' + (base.departure?.n || '')}`; }).join('\n')}
 현지 통화: ${base.currency?.code || ''}, 도착: ${base.arrival?.n || ''}
 
 [출력 형식]
@@ -249,11 +249,11 @@ const Fit = (() => {
   const ret = o => { o = obj(o); return VIA.includes(o.via) ? { via: o.via, tm: Math.round(num(o.tmin, 0, 2000)), ...(o.line ? { line: str(o.line, 200) } : {}) } : undefined; };
   const trip = (J, a) => {
     J = obj(J); if (!arr(J.days).length && obj(J.trip).days) J = J.trip; const warn = [], A = arr(J.days).map(obj), n = Math.round((new Date(a.b) - new Date(a.a)) / 864e5) + 1; if (!A.length) return '답에 날짜별 일정이 없습니다. 다시 만들어 달라고 해 주세요.';
-    const days = [], plan = []; for (let i = 0; i < n; i++) { const date = new Date(Date.parse(a.a) + i * 864e5).toISOString().slice(0, 10), d = A.find(x => str(x.date).slice(0, 10) === date) || (A.some(x => /^\d{4}-/.test(str(x.date))) ? null : A[i]); if (!d) warn.push(`${+date.slice(5, 7)}/${+date.slice(8)} 일정이 답에 없어 비워 두었습니다.`); const o = obj(d), st = mins(o.start) ?? 540; let en = mins(o.end) ?? 1290; if (en <= st) en += 1440; days.push({ date, dow: new Date(date + 'T00:00Z').getUTCDay(), t: str(o.title, 60) || `${i + 1}일차`, area: str(o.area, 24), start: st, end: en, ...(mins(o.dark) ? { dark: mins(o.dark) } : {}), ...(ret(o.back) ? { ret: ret(o.back) } : {}) }); plan.push(arr(o.stops).map(s => stop(s, warn)).filter(Boolean)); }
+    const days = [], plan = []; for (let i = 0; i < n; i++) { const date = new Date(Date.parse(a.a) + i * 864e5).toISOString().slice(0, 10), d = A.find(x => str(x.date).slice(0, 10) === date) || (A.some(x => /^\d{4}-/.test(str(x.date))) ? null : A[i]); if (!d) warn.push(`${+date.slice(5, 7)}/${+date.slice(8)} 일정이 답에 없어 비워 두었습니다.`); const o = obj(d), st = mins(o.start) ?? 540; let en = mins(o.end) ?? 1290; if (en <= st) en += 1440; days.push({ date, dow: new Date(date + 'T00:00Z').getUTCDay(), t: str(o.title, 60) || `${i + 1}일차`, area: str(o.area, 24), start: st, end: en, ...(!i && n > 1 && o.air === true ? { air: 1 } : {}), ...(mins(o.dark) ? { dark: mins(o.dark) } : {}), ...(ret(o.back) ? { ret: ret(o.back) } : {}) }); plan.push(days[i].air ? [] : arr(o.stops).map(s => stop(s, warn)).filter(Boolean)); if (days[i].air) Object.assign(days[i], { start: 1380, end: 1380, ret: undefined, area: '기내 1박' }); }
     const all = plan.flat().filter(s => !s.slot); if (!all.length) return '답에 위치가 있는 장소가 없습니다. 다시 만들어 달라고 해 주세요.';
     const end = (o, id, f) => { o = obj(o); const p = pos(o); return p ? { id, n: str(o.n, 60) || '출발지', ...p } : { id, n: f.n, la: f.la, lo: f.lo }; };
     let stays = arr(J.stays).map(s => { s = obj(s); const opts = arr(s.options).map(o => opt(o, warn)).filter(Boolean); return opts.length ? { id: uid('n'), area: str(s.area, 40), nights: Math.round(num(s.nights, 1, 60, 1)), sel: opts[0].id, opts } : null; }).filter(Boolean);
-    let left = n - 1; stays = stays.filter(s => { if (left <= 0) return false; s.nights = Math.min(s.nights, left); left -= s.nights; return true; }); if (left > 0) { if (stays.length) { stays.at(-1).nights += left; warn.push(`숙소 박 수가 모자라 마지막 숙소를 ${left}박 늘렸습니다.`); } else if (n > 1) warn.push('숙소 정보가 답에 없습니다. AI로 고치기에서 숙소를 추천해 달라고 해 보세요.'); }
+    let left = n - 1 - (days[0].air ? 1 : 0); stays = stays.filter(s => { if (left <= 0) return false; s.nights = Math.min(s.nights, left); left -= s.nights; return true; }); if (left > 0) { if (stays.length) { stays.at(-1).nights += left; warn.push(`숙소 박 수가 모자라 마지막 숙소를 ${left}박 늘렸습니다.`); } else if (n > 1) warn.push('숙소 정보가 답에 없습니다. AI로 고치기에서 숙소를 추천해 달라고 해 보세요.'); }
     const cur = obj(J.currency), code = /^[A-Z]{3}$/.test(str(cur.code).toUpperCase()) ? str(cur.code).toUpperCase() : 'KRW', T = { v: 1, id: uid('t'), title: str(J.title, 40) || str(a.where, 40) + ' 여행', sum: str(J.summary, 400), people: a.names?.length ? a.names : Array.from({ length: Math.min(20, Math.max(1, +a.n || 1)) }, (_, i) => '일행 ' + (i + 1)), budget: num(a.budget, 0, 1e9), cur: { code, krw: code === 'KRW' ? 1 : num(cur.krw, 1e-4, 1e5, 1) }, mode: J.mode === 'transit' ? 'transit' : 'car', arr: end(J.arrival, 'arr', all[0]), dep: end(J.departure || J.arrival, 'dep', all.at(-1)), days, plan, stays,
       costs: arr(J.costs).map(o => { const x = item(o, 'c'); return x && { ...x, cat: CAT.includes(o.cat) ? o.cat : '기타', cost: num(o.cost, 0, 1e10) }; }).filter(Boolean), book: arr(J.book).map(o => { const x = item(o, 'b'); return x && { ...x, when: str(o.when, 40), due: late(str(o.due, 60)) }; }).filter(Boolean), shop: arr(J.shop).map(o => shopItem(o)).filter(Boolean), wish: arr(J.wish).map(o => { const s = stop(o, []); return s && !s.slot ? { ...s, area: str(obj(o).area, 40) } : null; }).filter(Boolean), pack: arr(J.pack).map(o => item(o, 'p')).filter(Boolean), tips: arr(J.tips).map(t => str(t)).filter(Boolean), exp: [], rev: [], roads: {}, req: a };
     if (code !== 'KRW' && T.cur.krw === 1) warn.push('환율이 답에 없습니다. 지출·정산에서 환율을 고쳐 주세요.'); tie(T); const m = simOf(T).sims.filter(s => !s.ok).length; if (m) warn.push(`시간이 빠듯한 날이 ${m}일 있습니다. 붉은 글씨를 확인하거나 순서 최적화를 눌러 보세요.`); if (warn.length) T.warn = warn.slice(0, 12); return T;

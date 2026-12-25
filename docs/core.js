@@ -17,12 +17,12 @@ let D = null, days = [], plan = [], sims = [], undo = [];
 const hooks = { render() { }, saved() { } }, act = {};
 
 /* ---------- 일정 계산 ---------- */
-const hotel = s => by(s.opts, s.sel) || s.opts[0], night = (T, i) => { let n = 0; for (const s of T.stays) { n += s.nights; if (i < n) return s; } return null; };
+const hotel = s => by(s.opts, s.sel) || s.opts[0], /* 첫날 밤을 비행기에서 보내면(air) 숙박은 둘째 날부터 센다 */ night = (T, i) => { let n = 0; if (T.days[0]?.air) i--; if (i < 0) return null; for (const s of T.stays) { n += s.nights; if (i < n) return s; } return null; };
 /* 숙소를 옮기는 날, 체크아웃하거나 짐을 찾는 것은 그날 밤이 아니라 전날 잔 숙소다 */
 const morning = s => s.w ? s.w === 'out' : /체크 ?아웃|짐을? ?찾|퇴실/.test(s.note || '') && !/체크 ?인|입실/.test(s.note || '');
 const viewOf = T => {
   const place = (i, end) => { const s = night(T, i), h = s && hotel(s); return h ? { id: h.id, n: h.n, ja: h.ja, la: h.la, lo: h.lo } : end; };
-  const ds = T.days.map((d, i) => ({ ...d, mode: d.mode || T.mode, from: i ? place(i - 1, T.arr) : T.arr, to: { ...(i < T.days.length - 1 ? place(i, T.dep) : T.dep), ...(d.ret || {}) } }));
+  const ds = T.days.map((d, i) => ({ ...d, mode: d.mode || T.mode, from: i ? place(i - 1, T.arr) : T.arr, to: { ...(i < T.days.length - 1 ? place(i, !i && d.air ? T.arr : T.dep) : T.dep), ...(d.ret || {}) } }));
   return { days: ds, plan: T.plan.map((p, i) => p.map(s => s.slot ? { ...s, ...(i === ds.length - 1 || i && morning(s) ? ds[i].from : ds[i].to), via: undefined, tm: undefined, pv: undefined, line: undefined, id: s.id } : s)) };
 };
 const simOf = T => { const v = viewOf(T); return { ...v, sims: v.days.map((d, i) => Engine.sim(d, v.plan[i])) }; };
