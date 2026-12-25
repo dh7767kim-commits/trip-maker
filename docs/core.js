@@ -23,12 +23,12 @@ const morning = s => s.w ? s.w === 'out' : /체크 ?아웃|짐을? ?찾|퇴실/.
 const viewOf = T => {
   const place = (i, end) => { const s = night(T, i), h = s && hotel(s); return h ? { id: h.id, n: h.n, ja: h.ja, la: h.la, lo: h.lo } : end; };
   const ds = T.days.map((d, i) => ({ ...d, mode: d.mode || T.mode, from: i ? place(i - 1, T.arr) : T.arr, to: { ...(i < T.days.length - 1 ? place(i, !i && d.air ? T.arr : T.dep) : T.dep), ...(d.ret || {}) } }));
-  return { days: ds, plan: T.plan.map((p, i) => p.map(s => s.slot ? { ...s, ...(i === ds.length - 1 || i && morning(s) ? ds[i].from : ds[i].to), via: undefined, tm: undefined, pv: undefined, line: undefined, id: s.id } : s)) };
+  return { days: ds, plan: T.plan.map((p, i) => p.map(s => s.slot ? { ...s, ...(i === ds.length - 1 || i && morning(s) ? ds[i].from : ds[i].to), via: s.via, tm: s.tm, pv: s.pv, line: s.line, id: s.id } : s)) };
 };
 const simOf = T => { const v = viewOf(T); return { ...v, sims: v.days.map((d, i) => Engine.sim(d, v.plan[i])) }; };
 const calc = () => { Engine.roads = D.roads ||= {}; ({ days, plan, sims } = simOf(D)); };
 /* 화면에서 바꾼 하루를 저장 형태로 되돌린다 */
-const back = v => v.map(p => p.map(s => s.slot ? { id: s.id, slot: 1, k: 'stay', d: s.d, ...(s.at ? { at: s.at } : {}), ...(s.w ? { w: s.w } : {}), note: s.note || '' } : s));
+const back = v => v.map(p => p.map(s => s.slot ? { id: s.id, slot: 1, k: 'stay', d: s.d, ...(s.at ? { at: s.at } : {}), ...(s.w ? { w: s.w } : {}), ...(s.via ? { via: s.via } : {}), ...(s.tm ? { tm: s.tm } : {}), ...(s.line ? { line: s.line } : {}), ...(s.pv ? { pv: s.pv } : {}), note: s.note || '' } : s));
 const keepName = () => (EMBED ? 'x:' : 'trip:') + D.id;
 /* quiet: 도로 경로처럼 사용자가 고치지 않은 것을 저장할 때 */
 const save = quiet => { if (!quiet) D.at = Date.now(); const ok = Lock.key ? (Lock.seal(D, Lock.key, Lock.sl).then(x => LS.set(keepName(), x)), true) : LS.set(keepName(), D); if (!EMBED) { const L = LS.get('list', []).filter(x => x.id !== D.id); L.unshift({ id: D.id, title: D.title, a: D.days[0].date, b: D.days.at(-1).date, at: D.at }); LS.set('list', L); } if (!ok) toast('이 기기에 저장하지 못했습니다. HTML로 저장해 두세요.'); if (!quiet) hooks.saved(); };

@@ -137,13 +137,15 @@ const FMT = `장소 하나의 형식:
 {"n":"한국어 이름","local":"현지 언어 공식 이름","la":위도,"lo":경도,"kind":"food|sight|culture|act|shop|stay|move","min":머무는 분,"at":"HH:MM 이 시각 이후 시작(예약·공연처럼 정해진 때만)","open":"HH:MM","close":"HH:MM","off":[쉬는 요일 0=일~6=토],"cost":일행 전체 비용(현지 통화 숫자),"booking":"예약필요|예약권장|확인필요 중 하나이거나 빈 문자열","menu":"식당이면 대표 메뉴","note":"왜 가는지, 알아 둘 점 한 문장","must":꼭 가고 싶다고 한 곳이면 true,"via":"앞 장소에서 오는 수단 walk|car|taxi|transit|train|bus|ferry|flight","tmin":그 이동에 걸리는 분,"line":"대중교통이면 노선 번호, 타는 곳과 내리는 곳, 배차간격","out":야외에서 보내는 곳이면 true,"url":"영업시간을 확인한 페이지","alts":[다른 선택지 {"n":"","local":"","la":0,"lo":0,"cost":0,"open":"","close":"","note":"어떤 점이 다른지"}]}
 - alts는 식당마다 2곳, 관광·체험·쇼핑마다 1곳을 근처에서 고른다. 관람 시간과 분위기가 비슷해 서로 바꿔 넣을 수 있어야 한다.
 - 하루 종일 열려 있는 곳은 "open":"00:00","close":"24:00"으로 적는다. 야외는 해가 지기 전에 끝낸다.
-- {"kind":"stay","which":"in","min":30,"note":"체크인"}은 그날 밤 잘 숙소, "which":"out"은 전날 잔 숙소에 들르는 시간이다. 짐을 맡기거나 찾거나 쉴 때만 쓴다.
+- {"kind":"stay","which":"in","min":30,"note":"체크인","via":"","tmin":0,"line":""}은 그날 밤 잘 숙소, "which":"out"은 전날 잔 숙소에 들르는 시간이다. 짐을 맡기거나 찾거나 쉴 때만 쓴다.
 - 기차역, 공항, 항구처럼 갈아타는 곳은 "kind":"move"로 적는다. 도시 사이를 옮길 때는 출발역과 도착역을 각각 넣고, 도착역의 via와 tmin에 실제 소요 시간을 적는다.
 - 차로 다니면 via와 tmin은 비워 둔다(앱이 도로 거리로 계산한다). 기차·버스·배·비행기 구간만 적는다.`;
 const RULE = `지킬 것:
 - 실제로 있고 지금 영업하는 곳만 쓴다. 확실하지 않으면 빼거나 "booking":"확인필요"로 표시하고 note에 무엇이 불확실한지 적는다. 지어내지 않는다.
 - 위도와 경도는 그 장소의 실제 위치를 소수점 4자리 이상으로 적는다.
-- 하루 동선은 가까운 곳끼리 묶고, 이동시간과 여는 시각, 쉬는 요일을 지킨다. 점심과 저녁은 매일 구체적인 식당으로 넣고 "at"에 먹을 시각을 적는다(점심 11:30~14:00, 저녁 17:00~20:30).
+- 하루 동선은 가까운 곳끼리 묶고, 이동시간과 여는 시각, 쉬는 요일을 지킨다. 그날 마지막에 숙소로 돌아가는 시간까지 더해 end 안에 끝낸다. 점심과 저녁은 매일 구체적인 식당으로 넣고 "at"에 먹을 시각을 적는다(점심 11:30~14:00, 저녁 17:00~20:30).
+- "via"는 모든 장소에 적는다. 렌터카로 움직이는 구간은 "car"로 적고, 렌터카를 받는 곳과 돌려주는 곳의 이름에 "렌터카 인수", "렌터카 반납"을 넣는다.
+- 숙소는 {"kind":"stay"}로만 적고 이름을 붙인 장소로 만들지 않는다.
 - 버스, 지하철, 기차, 배로 가면 "line"에 실제 노선 번호와 타고 내릴 곳을 적는다. "버스 이용"처럼 쓰지 않는다.
 - 식당, 관광지, 가게는 여행 날짜에 여는지 웹에서 확인해 open, close, off를 채운다. 그 기간에 쉬는 곳은 넣지 않는다. url은 직접 본 주소만 적는다.
 - 자정을 넘기는 시각은 "24:30"처럼 적는다.
@@ -183,7 +185,7 @@ ${full ? FMT + '\n\n' : ''}${RULE}
 - 항공권과 렌터카를 포함해 예산을 넘지 않게 맞춘다. 조건에 없는 것(아이 나이 등)은 짐작하지 말고 tips에 확인할 것으로 적는다.`;
 };
 /* 날짜별 장소: 큰 틀에서 정한 날 가운데 몇 날만 */
-const dayPrompt = (a, base, trav, L) => `너는 여행 일정을 짜는 전문가야. 큰 틀은 정해졌고, 이번에는 ${L.map(dw).join(', ')} 하루하루를 자세히 짜 줘. 다른 날은 적지 않는다.
+const dayPrompt = (a, base, trav, L, used = []) => `너는 여행 일정을 짜는 전문가야. 큰 틀은 정해졌고, 이번에는 ${L.map(dw).join(', ')} 하루하루를 자세히 짜 줘. 다른 날은 적지 않는다.
 
 [조건]
 ${condOf(a)}${trav ? `\n\n[정해진 교통]\n${trav}` : ''}
@@ -197,7 +199,7 @@ ${base.days.map((d, i) => { if (!i && d.air) return `${dw(d.date)}: 기내 1박`
 ${FMT}
 
 ${RULE}
-- 오늘은 ${TODAY()}이다. 큰 틀의 다른 날에 있는 곳은 넣지 않는다.
+- 오늘은 ${TODAY()}이다. 큰 틀의 다른 날에 있는 곳은 넣지 않는다.${used.length ? ` 이미 다른 날에 넣은 곳도 넣지 않는다: ${used.join(', ')}.` : ''} 같은 식당을 두 번 넣지 않는다.
 - 핵심 장소가 그날 닫으면 빼고 가까운 다른 곳으로 바꾼다.`;
 /* only: 이 날짜들만 보낸다 */
 const editPrompt = (T, q, only) => {
@@ -233,9 +235,9 @@ const Fit = (() => {
   const pos = o => { const la = num(o.la ?? o.lat ?? o.latitude, -90, 90, NaN), lo = num(o.lo ?? o.lng ?? o.lon ?? o.longitude, -180, 180, NaN); return Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 85 && (la || lo) ? { la: +la.toFixed(5), lo: +lo.toFixed(5) } : null; };
   const KI = ['food', 'sight', 'culture', 'act', 'shop', 'move'], VIA = ['walk', 'car', 'taxi', 'transit', 'train', 'bus', 'ferry', 'flight'], ST = ['예약필요', '예약권장', '확인필요', '예약완료'];
   const stop = (o, skip, base) => {
-    o = obj(o); if (o.kind === 'stay' && !pos(o) || o.slot) { const at = mins(o.at); return { id: base?.id || uid('s'), slot: 1, k: 'stay', d: num(o.min, 5, 720, 30), ...(at ? { at } : {}), ...(o.which === 'out' || o.which === 'in' ? { w: o.which } : {}), note: str(o.note) }; }
+    o = obj(o); if (o.kind === 'stay' || o.slot) { const at = mins(o.at), x = str(o.n, 80) + ' ' + str(o.note); o.which ||= /체크 ?아웃|퇴실|찾/.test(x) ? 'out' : /체크 ?인|맡기/.test(x) ? 'in' : ''; return { id: base?.id || uid('s'), slot: 1, k: 'stay', d: num(o.min, 5, 720, 30), ...(at ? { at } : {}), ...(o.which === 'out' || o.which === 'in' ? { w: o.which } : {}), ...(VIA.includes(o.via) ? { via: o.via } : {}), ...(num(o.tmin, 0, 2000) ? { tm: Math.round(num(o.tmin, 0, 2000)) } : {}), ...(o.line ? { line: str(o.line, 200) } : {}), note: str(o.note) || str(o.n, 80) }; }
     const p = pos(o) || base && { la: base.la, lo: base.lo }, n = str(o.n || o.name, 80) || base?.n; if (!n) return null; if (!p) { skip.push(`위치가 없어 뺐습니다: ${n}`); return null; }
-    const s = { ...(base || { id: uid('s'), ja: '', note: '', cost: 0 }), n, ...p }; if (base && (base.la !== p.la || base.lo !== p.lo)) delete s.ok; if (o.local !== undefined) s.ja = str(o.local, 80); if (o.kind !== undefined || !s.k) s.k = KI.includes(o.kind) ? o.kind : 'sight'; if (o.min !== undefined || !s.d) s.d = Math.round(num(o.min, s.k === 'move' ? 0 : 5, 900, 60));
+    const s = { ...(base || { id: uid('s'), ja: '', note: '', cost: 0 }), n, ...p }; if (base && (base.la !== p.la || base.lo !== p.lo)) delete s.ok; if (o.local !== undefined) s.ja = str(o.local, 80); if (o.kind !== undefined || !s.k) s.k = KI.includes(o.kind) ? o.kind : 'sight'; if (o.min !== undefined || s.d == null) s.d = Math.round(num(o.min, s.k === 'move' ? 0 : 5, 900, s.k === 'move' ? 5 : 60));
     ['at', 'open', 'close'].forEach(k => { if (o[k] === undefined) return; const t = mins(o[k]); t == null ? delete s[k] : s[k] = t; }); if (s.open != null && s.close != null) { if (s.close <= s.open) s.close += 1440; if (s.close - s.open >= 1430) { delete s.open; delete s.close; s.all = 1; } } if (s.close === 0) delete s.close;
     if (o.off !== undefined) s.off = offs(o.off); if (o.cost !== undefined) s.cost = num(o.cost, 0, 1e10); if (o.booking !== undefined) s.st = ST.includes(o.booking) ? o.booking : ''; if (o.menu !== undefined) s.menu = str(o.menu, 120); if (o.note !== undefined) s.note = str(o.note); if (o.must) s.must = 1;
     if (o.via !== undefined) VIA.includes(o.via) ? s.via = o.via : delete s.via; if (o.tmin !== undefined) { const t = Math.round(num(o.tmin, 0, 2000)); t ? s.tm = t : delete s.tm; } if (o.line !== undefined) s.line = str(o.line, 200); if (o.url !== undefined) s.url = Trav.url(o.url); if (o.out !== undefined) o.out ? s.out = 1 : delete s.out; if (o.alts !== undefined) s.alts = arr(o.alts).slice(0, 4).map(x => alt(x)).filter(Boolean); return s;
@@ -247,10 +249,12 @@ const Fit = (() => {
   /* 앞 장소를 적어 두어, 순서가 바뀌면 AI가 준 이동시간 대신 거리로 다시 어림한다 */
   const tie = (T, only) => { const v = viewOf(T); T.plan.forEach((p, i) => { if (only && !only.has(i)) return; let prev = v.days[i].from.id; p.forEach(s => { if (s.tm || s.line) s.pv = prev; prev = s.id; }); const b = T.days[i].ret; if (b) b.pv = prev; }); };
   const ret = o => { o = obj(o); return VIA.includes(o.via) ? { via: o.via, tm: Math.round(num(o.tmin, 0, 2000)), ...(o.line ? { line: str(o.line, 200) } : {}) } : undefined; };
+  /* 렌터카를 빌린 뒤 돌려줄 때까지, 이동 수단을 빠뜨린 구간은 차로 본다 */
+  const drive = plan => { let on = false; plan.forEach(p => p.forEach(s => { const t = s.slot ? '' : s.n, get = /렌[터트]카/.test(t) && /인수|빌리|픽업|수령/.test(t), end = /렌[터트]카/.test(t) && /반납/.test(t); if (on && !s.slot && !s.via && !get) s.via = 'car'; if (get) on = true; if (end) on = false; })); return plan; };
   const trip = (J, a) => {
     J = obj(J); if (!arr(J.days).length && obj(J.trip).days) J = J.trip; const warn = [], A = arr(J.days).map(obj), n = Math.round((new Date(a.b) - new Date(a.a)) / 864e5) + 1; if (!A.length) return '답에 날짜별 일정이 없습니다. 다시 만들어 달라고 해 주세요.';
     const days = [], plan = []; for (let i = 0; i < n; i++) { const date = new Date(Date.parse(a.a) + i * 864e5).toISOString().slice(0, 10), d = A.find(x => str(x.date).slice(0, 10) === date) || (A.some(x => /^\d{4}-/.test(str(x.date))) ? null : A[i]); if (!d) warn.push(`${+date.slice(5, 7)}/${+date.slice(8)} 일정이 답에 없어 비워 두었습니다.`); const o = obj(d), st = mins(o.start) ?? 540; let en = mins(o.end) ?? 1290; if (en <= st) en += 1440; days.push({ date, dow: new Date(date + 'T00:00Z').getUTCDay(), t: str(o.title, 60) || `${i + 1}일차`, area: str(o.area, 24), start: st, end: en, ...(!i && n > 1 && o.air === true ? { air: 1 } : {}), ...(mins(o.dark) ? { dark: mins(o.dark) } : {}), ...(ret(o.back) ? { ret: ret(o.back) } : {}) }); plan.push(days[i].air ? [] : arr(o.stops).map(s => stop(s, warn)).filter(Boolean)); if (days[i].air) Object.assign(days[i], { start: 1380, end: 1380, ret: undefined, area: '기내 1박' }); }
-    const all = plan.flat().filter(s => !s.slot); if (!all.length) return '답에 위치가 있는 장소가 없습니다. 다시 만들어 달라고 해 주세요.';
+    if (J.mode === 'transit') drive(plan); const all = plan.flat().filter(s => !s.slot); if (!all.length) return '답에 위치가 있는 장소가 없습니다. 다시 만들어 달라고 해 주세요.';
     const end = (o, id, f) => { o = obj(o); const p = pos(o); return p ? { id, n: str(o.n, 60) || '출발지', ...p } : { id, n: f.n, la: f.la, lo: f.lo }; };
     let stays = arr(J.stays).map(s => { s = obj(s); const opts = arr(s.options).map(o => opt(o, warn)).filter(Boolean); return opts.length ? { id: uid('n'), area: str(s.area, 40), nights: Math.round(num(s.nights, 1, 60, 1)), sel: opts[0].id, opts } : null; }).filter(Boolean);
     let left = n - 1 - (days[0].air ? 1 : 0); stays = stays.filter(s => { if (left <= 0) return false; s.nights = Math.min(s.nights, left); left -= s.nights; return true; }); if (left > 0) { if (stays.length) { stays.at(-1).nights += left; warn.push(`숙소 박 수가 모자라 마지막 숙소를 ${left}박 늘렸습니다.`); } else if (n > 1) warn.push('숙소 정보가 답에 없습니다. AI로 고치기에서 숙소를 추천해 달라고 해 보세요.'); }
@@ -265,7 +269,7 @@ const Fit = (() => {
   const patch = (T0, J, now = Date.now()) => {
     const T = clone(T0), skip = [], old = new Map([...T.wish, ...T.plan.flat()].map(s => [s.id, s])), used = new Set(), hit = new Set(); J = obj(J);
     const given = arr(J.days).map(obj).map(d => [T.days.findIndex(x => x.date === str(d.date).slice(0, 10)), d]).filter(([i, d]) => i >= 0 && Array.isArray(d.stops)); given.forEach(([i]) => hit.add(i)); T.plan.forEach((p, i) => { if (!hit.has(i)) p.forEach(s => used.add(s.id)); });
-    given.forEach(([i, d]) => { const L = []; d.stops.map(obj).forEach(o => { const b = old.get(o.id); if (b && used.has(b.id)) return; let s; if (b?.slot) s = { ...b, d: num(o.min, 5, 720, b.d) }; else { s = stop(o, skip, b); if (s && b) delete s.area; if (s && !b) s.nt = now; } if (s) { used.add(s.id); L.push(s); } }); T.plan[i] = L; if (d.title) T.days[i].t = str(d.title, 60); const a = mins(d.start), b = mins(d.end); if (a != null) T.days[i].start = a; if (b != null) T.days[i].end = b; if (T.days[i].end <= T.days[i].start) T.days[i].end += 1440; if (ret(d.back)) T.days[i].ret = ret(d.back); });
+    given.forEach(([i, d]) => { const L = []; d.stops.map(obj).forEach(o => { const b = old.get(o.id); if (b && used.has(b.id)) return; if (o.id && !b && !o.n && !o.name) { skip.push('AI가 없는 장소를 가리켜 뺐습니다'); return; } let s; if (b?.slot) s = { ...b, d: num(o.min, 5, 720, b.d) }; else { s = stop(o, skip, b); if (s && b) delete s.area; if (s && !b) s.nt = now; } if (s) { used.add(s.id); L.push(s); } }); T.plan[i] = L; if (d.title) T.days[i].t = str(d.title, 60); const a = mins(d.start), b = mins(d.end); if (a != null) T.days[i].start = a; if (b != null) T.days[i].end = b; if (T.days[i].end <= T.days[i].start) T.days[i].end += 1440; if (ret(d.back)) T.days[i].ret = ret(d.back); });
     arr(J.stays).map(obj).forEach(s => { const t = by(T.stays, s.id), o = arr(s.options).map(x => opt(x, skip)).filter(Boolean); if (t && o.length) { t.opts = [...o, ...t.opts.filter(x => !o.some(y => y.n === x.n))]; t.sel = o[0].id; } });
     arr(J.wish).forEach(o => { const s = stop(o, skip); if (s && !s.slot && !T.wish.some(w => w.n === s.n)) T.wish.push({ ...s, area: str(obj(o).area, 40) }); }); arr(J.shop).forEach(o => { const s = shopItem(o); if (s && !T.shop.some(w => w.n === s.n)) T.shop.push(s); });
     const has = new Set(T.plan.flat().map(s => s.id)); T0.plan.flat().filter(s => s.must && !has.has(s.id)).forEach(s => skip.push(`꼭 가고 싶다고 한 곳이 빠집니다: ${s.n}`)); tie(T, hit); return { T, skip, ch: changes(T0, T), reply: str(J.reply, 1000) };
