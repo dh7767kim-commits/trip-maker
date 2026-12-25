@@ -1,5 +1,5 @@
 /* 여행 하나를 HTML 파일 하나로 만들기. 앱에서도, 내보낸 페이지에서도 쓴다 */
-const CSS_F = ['vendor/leaflet.css', 'vendor/maplibre-gl.css', 'style.css'], JS_F = ['vendor/leaflet.js', 'vendor/maplibre-gl.js', 'vendor/leaflet-maplibre-gl.js', 'engine.js', 'core.js', 'ai.js', 'view.js', 'pages.js', 'sync.js', 'file.js'];
+const CSS_F = ['vendor/leaflet.css', 'vendor/maplibre-gl.css', 'style.css'], JS_F = ['vendor/leaflet.js', 'vendor/maplibre-gl.js', 'vendor/leaflet-maplibre-gl.js', 'engine.js', 'core.js', 'trav.js', 'ai.js', 'view.js', 'pages.js', 'sync.js', 'file.js'];
 const NET = 'https://tiles.openfreemap.org https://routing.openstreetmap.de https://nominatim.openstreetmap.org https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com';
 const Page = (() => {
   const own = [...document.querySelectorAll('script:not([type])')].map(s => s.textContent), css0 = [...document.querySelectorAll('style')].map(s => s.textContent);

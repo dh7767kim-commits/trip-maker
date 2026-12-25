@@ -18,15 +18,17 @@ const hooks = { render() { }, saved() { } }, act = {};
 
 /* ---------- 일정 계산 ---------- */
 const hotel = s => by(s.opts, s.sel) || s.opts[0], night = (T, i) => { let n = 0; for (const s of T.stays) { n += s.nights; if (i < n) return s; } return null; };
+/* 숙소를 옮기는 날, 체크아웃하거나 짐을 찾는 것은 그날 밤이 아니라 전날 잔 숙소다 */
+const morning = s => s.w ? s.w === 'out' : /체크 ?아웃|짐을? ?찾|퇴실/.test(s.note || '') && !/체크 ?인|입실/.test(s.note || '');
 const viewOf = T => {
   const place = (i, end) => { const s = night(T, i), h = s && hotel(s); return h ? { id: h.id, n: h.n, ja: h.ja, la: h.la, lo: h.lo } : end; };
   const ds = T.days.map((d, i) => ({ ...d, mode: d.mode || T.mode, from: i ? place(i - 1, T.arr) : T.arr, to: { ...(i < T.days.length - 1 ? place(i, T.dep) : T.dep), ...(d.ret || {}) } }));
-  return { days: ds, plan: T.plan.map((p, i) => p.map(s => s.slot ? { ...s, ...(i < ds.length - 1 ? ds[i].to : ds[i].from), via: undefined, tm: undefined, id: s.id } : s)) };
+  return { days: ds, plan: T.plan.map((p, i) => p.map(s => s.slot ? { ...s, ...(i === ds.length - 1 || i && morning(s) ? ds[i].from : ds[i].to), via: undefined, tm: undefined, pv: undefined, line: undefined, id: s.id } : s)) };
 };
 const simOf = T => { const v = viewOf(T); return { ...v, sims: v.days.map((d, i) => Engine.sim(d, v.plan[i])) }; };
 const calc = () => { Engine.roads = D.roads ||= {}; ({ days, plan, sims } = simOf(D)); };
 /* 화면에서 바꾼 하루를 저장 형태로 되돌린다 */
-const back = v => v.map(p => p.map(s => s.slot ? { id: s.id, slot: 1, k: 'stay', d: s.d, ...(s.at ? { at: s.at } : {}), note: s.note || '' } : s));
+const back = v => v.map(p => p.map(s => s.slot ? { id: s.id, slot: 1, k: 'stay', d: s.d, ...(s.at ? { at: s.at } : {}), ...(s.w ? { w: s.w } : {}), note: s.note || '' } : s));
 const keepName = () => (EMBED ? 'x:' : 'trip:') + D.id;
 /* quiet: 도로 경로처럼 사용자가 고치지 않은 것을 저장할 때 */
 const save = quiet => { if (!quiet) D.at = Date.now(); const ok = Lock.key ? (Lock.seal(D, Lock.key, Lock.sl).then(x => LS.set(keepName(), x)), true) : LS.set(keepName(), D); if (!EMBED) { const L = LS.get('list', []).filter(x => x.id !== D.id); L.unshift({ id: D.id, title: D.title, a: D.days[0].date, b: D.days.at(-1).date, at: D.at }); LS.set('list', L); } if (!ok) toast('이 기기에 저장하지 못했습니다. HTML로 저장해 두세요.'); if (!quiet) hooks.saved(); };
@@ -78,5 +80,5 @@ const changes = (a, b) => {
   const A = simOf(a), B = simOf(b), tm = r => `${hm(r.st)}~${hm(r.en)}`, ids = X => new Set(X.plan.flat().map(s => s.id)), had = ids(A), has = ids(B), out = [];
   B.days.forEach((d, i) => { const l = [], o = A.sims[i], n = B.sims[i]; n.rows.forEach(r => { const q = o.rows.find(y => y.s.id === r.s.id); if (!q) l.push(`${had.has(r.s.id) ? '다른 날에서 옮겨 옴' : '추가'}: ${r.s.n} ${tm(r)}`); else if (q.s.n !== r.s.n) l.push(`변경: ${q.s.n} → ${r.s.n}`); else if (tm(q) !== tm(r)) l.push(`시간: ${r.s.n} ${tm(q)} → ${tm(r)}`); }); o.rows.forEach(r => { if (!n.rows.some(y => y.s.id === r.s.id)) l.push(`${has.has(r.s.id) ? '다른 날로 옮김' : '뺌'}: ${r.s.n}`); });
     const bad = n.bad.filter(x => !o.bad.some(y => y.id === x.id && y.m === x.m)).map(x => (B.plan[i].find(s => s.id === x.id)?.n || '') + ' ' + x.m); if (l.length || bad.length) out.push({ date: d.date, was: o.move, now: n.move, l, bad }); });
-  const T = { stays: '숙소', shop: '쇼핑', wish: '후보', book: '예약', pack: '준비물', costs: '비용' }; return { days: out, etc: Object.keys(T).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => T[k]) };
+  const T = { stays: '숙소', shop: '쇼핑', wish: '후보', book: '예약', pack: '준비물', costs: '비용', fly: '항공권', car: '렌터카', tr: '대중교통' }; return { days: out, etc: Object.keys(T).filter(k => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)).map(k => T[k]) };
 };

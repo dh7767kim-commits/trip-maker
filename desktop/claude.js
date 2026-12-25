@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const WIN = process.platform === 'win32';
 /* API 키가 환경 변수에 있으면 구독 대신 크레딧을 쓰게 되므로 넘기지 않는다 */
-const env = () => { const e = { ...process.env, CLAUDE_CODE_MAX_OUTPUT_TOKENS: '64000' }; ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELECTRON_RUN_AS_NODE', 'NODE_OPTIONS'].forEach(k => delete e[k]); return e; };
+const env = () => { const e = { ...process.env, CLAUDE_CODE_MAX_OUTPUT_TOKENS: '64000' }; ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ELECTRON_RUN_AS_NODE', 'NODE_OPTIONS'].forEach(k => delete e[k]); /* PowerShell 7에서 물려받은 경로가 있으면 윈도우 기본 PowerShell의 설치 프로그램이 멈춘다 */ if (WIN) Object.keys(e).filter(k => /^psmodulepath$/i.test(k)).forEach(k => delete e[k]); return e; };
 const find = () => {
   const h = os.homedir(), P = (process.env.PATH || process.env.Path || '').split(path.delimiter).filter(Boolean), npm = path.join(process.env.APPDATA || path.join(h, 'AppData', 'Roaming'), 'npm'), L = WIN
     ? [path.join(h, '.local', 'bin', 'claude.exe'), ...P.map(d => path.join(d, 'claude.exe')), path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Links', 'claude.exe'), ...[npm, ...P].map(d => path.join(d, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe'))]

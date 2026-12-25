@@ -8,7 +8,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
   app.on('web-contents-created', (_, w) => { w.setWindowOpenHandler(({ url }) => { out(url); return { action: 'deny' }; }); const no = (e, u) => { if (!u.startsWith(ORG + '/')) { e.preventDefault(); out(u); } }; w.on('will-navigate', no); w.on('will-redirect', no); w.on('will-attach-webview', e => e.preventDefault()); });
   app.whenReady().then(() => {
     session.defaultSession.protocol.handle('app', r => { const u = new URL(r.url), f = path.normalize(path.join(WEB, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname))); return u.host === 'trip-maker' && f.startsWith(WEB + path.sep) ? net.fetch(pathToFileURL(f).toString()) : new Response('', { status: 404 }); });
-    session.defaultSession.setPermissionRequestHandler((_, p, ok) => ok(p === 'clipboard-sanitized-write'));
+    session.defaultSession.setPermissionRequestHandler((_, p, ok) => ok(p === 'clipboard-sanitized-write' || p === 'clipboard-read'));
     const on = (n, f) => ipcMain.handle(n, (e, ...a) => { if (e.senderFrame?.origin !== ORG && !e.senderFrame?.url.startsWith(ORG + '/')) throw Error('origin'); return f(e, ...a); }), dir = path.join(app.getPath('userData'), 'claude-work');
     on('status', C.status); on('login', C.login); on('install', C.install); on('version', () => app.getVersion()); on('update', () => ready ? (up().quitAndInstall(), true) : false); on('stop', (_, id) => C.stop(String(id)));
     on('ask', (e, id, prompt, o) => typeof prompt === 'string' && prompt.length < 1e6 ? C.ask(String(id), prompt, { model: o?.model, search: !!o?.search }, dir, m => { if (!e.sender.isDestroyed()) e.sender.send('ask:' + id, m); }) : { error: 'fail' });
