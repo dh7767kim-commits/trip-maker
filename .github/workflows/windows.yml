@@ -1,0 +1,45 @@
+name: windows
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Install and open the app
+        run: |
+          Start-Process -Wait dist/trip-maker-setup.exe -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Trip Maker.exe' | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { throw 'not installed' }
+          Get-ChildItem "$env:APPDATA/Microsoft/Windows/Start Menu/Programs" -Filter '*.lnk' | ForEach-Object Name
+          node test/smoke.js $exe test/out
+      - name: Claude Code install and sign-in buttons
+        run: node test/windows.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: desktop/test/out/*.png
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw 'tag and version differ' }
+          gh release create $env:GITHUB_REF_NAME dist/trip-maker-setup.exe dist/trip-maker-setup.exe.blockmap dist/latest.yml --title "여행 지도 만들기 $v" --notes "trip-maker-setup.exe를 받아 실행하세요. 이미 설치했다면 앱이 알아서 새 버전을 받습니다."

@@ -1,0 +1,64 @@
+{
+  "name": "trip-maker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "여행 지도 만들기 윈도우판",
+  "author": "dh7767kim-commits",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/claude.test.js",
+    "smoke": "node test/smoke.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "io.github.dh7767kim-commits.trip-maker",
+    "productName": "Trip Maker",
+    "files": [
+      "main.js",
+      "preload.js",
+      "claude.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../docs",
+        "to": "web"
+      }
+    ],
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "여행 지도 만들기",
+      "artifactName": "trip-maker-setup.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "dh7767kim-commits",
+      "repo": "trip-maker"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}

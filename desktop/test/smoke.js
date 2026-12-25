@@ -1,0 +1,11 @@
+/* 앱을 실제로 띄워 본다: node test/smoke.js [실행 파일] [그림 저장 폴더] */
+const { _electron } = require('playwright-core'), path = require('path'), fs = require('fs'), exe = process.argv[2] || require('electron'), out = process.argv[3] || path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
+(async () => {
+  const a = await _electron.launch({ executablePath: exe, args: [...(process.argv[2] ? [] : [path.join(__dirname, '..')]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], timeout: 40000 }), p = await a.firstWindow(), E = []; p.on('pageerror', e => E.push(e.message));
+  const ok = (n, c) => { console.log(c ? 'ok  ' : 'BAD ', n); if (!c) process.exitCode = 1; };
+  await p.waitForSelector('[data-a=demo]'); ok('origin', p.url().startsWith('app://trip-maker/')); ok('no node in page', await p.evaluate(() => typeof require === 'undefined' && typeof process === 'undefined')); console.log('version', await p.evaluate(() => desktop.version()), JSON.stringify(await p.evaluate(() => desktop.status())));
+  await p.click('[data-a=aiset]'); await p.waitForSelector('#pci,#pcl,#pm', { timeout: 40000 }); await p.screenshot({ path: path.join(out, 'ai.png') }); console.log('ai:', (await p.innerText('#pcs')).slice(0, 80).replace(/\n/g, ' ')); await p.click('[data-a=fno]');
+  await p.click('[data-a=demo]'); await p.waitForSelector('.g'); await p.waitForTimeout(6000); await p.screenshot({ path: path.join(out, 'plan.png') }); console.log('map canvas', await p.locator('.maplibregl-canvas').count(), 'land', await p.locator('.leaflet-land-pane path').count()); ok('land', await p.locator('.leaflet-land-pane path').count() > 5);
+  await a.evaluate(({ session }, f) => session.defaultSession.on('will-download', (_, i) => i.setSavePath(f)), path.join(out, 'trip.html')); await p.click('[data-a=share]'); await p.click('#g-file'); await p.click('dialog .pri'); for (let i = 0; i < 20 && !fs.existsSync(path.join(out, 'trip.html')); i++) await p.waitForTimeout(500); ok('html saved', fs.existsSync(path.join(out, 'trip.html')) && fs.statSync(path.join(out, 'trip.html')).size > 1e6);
+  await p.reload(); ok('trip kept', await p.locator('.tr').count() === 1); ok('no page errors', !E.length); if (E.length) console.log(E.join('\n')); await a.close();
+})().catch(e => { console.log('FAIL', e.message); process.exit(1); });
