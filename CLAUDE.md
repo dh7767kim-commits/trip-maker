@@ -17,4 +17,4 @@
 
 ## 배포
 - 웹: `main`에 올리면 끝난다.
-- 윈도우: `desktop/package.json`의 `version`을 올리고 같은 번호의 태그(`v1.0.1`)를 올리면 GitHub Actions가 윈도우에서 설치·실행 시험을 하고 Releases에 올린다. 설치된 앱은 스스로 새 버전을 받는다. `docs/`를 고쳤을 때도 태그를 올려야 설치판에 들어간다.
+- 윈도우: `desktop/package.json`의 `version`을 바꿔 `main`에 올리면 GitHub Actions가 윈도우에서 설치·실행 시험만 한다. 배포는 저장소 주인이 GitHub에서 같은 번호의 Release(`v1.0.1`)를 직접 게시할 때만 되고, 그때 설치 파일이 붙는다. 자동으로 게시하게 바꾸지 않는다. 설치된 앱은 스스로 새 버전을 받는다. `docs/`를 고쳤을 때도 새 Release를 내야 설치판에 들어간다.
