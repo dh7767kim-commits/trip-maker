@@ -31,6 +31,8 @@ jobs:
           if (-not $exe) { throw 'not installed' }
           Get-ChildItem "$env:APPDATA/Microsoft/Windows/Start Menu/Programs" -Filter '*.lnk' | ForEach-Object Name
           node test/smoke.js $exe test/out
+          $cmd = (Get-ItemProperty 'HKCU:/Software/Classes/trip-maker/shell/open/command').'(default)'; $cmd
+          if ($cmd -notlike '*Trip Maker.exe*%1*') { throw 'booking link is not registered' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -48,12 +50,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Claude Code install and sign-in buttons
+      - name: Install, sign-in and booking windows
         run: node desktop/test/windows.js
-      - name: Look at the ChatGPT and Gemini command line tools
-        if: always()
-        continue-on-error: true
-        run: node desktop/test/probe.js
   # 배포판은 사람이 GitHub에서 Release를 게시했을 때만 파일을 붙인다
   attach:
     if: github.event_name == 'release'

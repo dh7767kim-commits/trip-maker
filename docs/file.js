@@ -1,6 +1,6 @@
 /* 여행 하나를 HTML 파일 하나로 만들기. 앱에서도, 내보낸 페이지에서도 쓴다 */
-const CSS_F = ['vendor/leaflet.css', 'vendor/maplibre-gl.css', 'style.css'], JS_F = ['vendor/leaflet.js', 'vendor/maplibre-gl.js', 'vendor/leaflet-maplibre-gl.js', 'engine.js', 'core.js', 'trav.js', 'ai.js', 'view.js', 'pages.js', 'sync.js', 'file.js'];
-const NET = 'https://tiles.openfreemap.org https://routing.openstreetmap.de https://nominatim.openstreetmap.org https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com';
+const CSS_F = ['vendor/leaflet.css', 'vendor/maplibre-gl.css', 'style.css'], JS_F = ['vendor/leaflet.js', 'vendor/maplibre-gl.js', 'vendor/leaflet-maplibre-gl.js', 'engine.js', 'core.js', 'trav.js', 'ai.js', 'view.js', 'pages.js', 'book.js', 'sync.js', 'file.js'];
+const NET = 'https://tiles.openfreemap.org https://routing.openstreetmap.de https://nominatim.openstreetmap.org';
 const Page = (() => {
   const own = [...document.querySelectorAll('script:not([type])')].map(s => s.textContent), css0 = [...document.querySelectorAll('style')].map(s => s.textContent);
   const parts = async () => { if (EMBED) return { css: css0[0], js: own }; const g = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.text(); }; const [c, j] = await Promise.all([Promise.all(CSS_F.map(g)), Promise.all(JS_F.map(g))]); return { css: c.join('\n'), js: j }; };

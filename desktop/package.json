@@ -1,13 +1,13 @@
 {
   "name": "trip-maker",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "여행 지도 만들기 윈도우판",
   "author": "dh7767kim-commits",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/claude.test.js",
+    "test": "node test/claude.test.js && node test/cli.test.js",
     "smoke": "node test/smoke.js",
     "dist": "electron-builder --win --publish never"
   },
@@ -17,7 +17,8 @@
     "files": [
       "main.js",
       "preload.js",
-      "claude.js"
+      "claude.js",
+      "cli.js"
     ],
     "extraResources": [
       {

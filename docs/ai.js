@@ -1,65 +1,19 @@
-/* AI 연결: 자기 API 키로 바로 부르거나, 쓰던 채팅창에 복사해서 붙여넣는다. 키는 이 브라우저에만 있고 고른 AI 회사로만 간다 */
+/* AI 연결: 쓰던 채팅창에 복사해서 붙여넣거나(기본), 윈도우 설치판에서 PC에 로그인해 둔 AI 프로그램을 부른다. API 키는 쓰지 않는다 */
 const PROV = {
-  claude: { n: 'Claude', chat: 'https://claude.ai/new', keys: 'https://platform.claude.com/settings/keys', hint: 'sk-ant-', pay: 'Claude Pro 구독과 API 요금은 따로입니다. API는 쓴 만큼 냅니다.' },
-  gpt: { n: 'ChatGPT', chat: 'https://chatgpt.com/', keys: 'https://platform.openai.com/api-keys', hint: 'sk-', pay: 'ChatGPT Plus 구독과 API 요금은 따로입니다. API는 쓴 만큼 냅니다.' },
-  gemini: { n: 'Gemini', chat: 'https://gemini.google.com/app', keys: 'https://aistudio.google.com/apikey', hint: 'AIza', pay: 'Flash 모델은 무료 한도가 있습니다. 한도와 조건은 Google AI Studio에서 확인하세요.' }
+  claude: { n: 'Claude', chat: 'https://claude.ai/new', cli: 'Claude Code', by: 'Anthropic', acc: 'Claude 유료 구독 계정', need: 'Claude 유료 구독(Pro, Max)이 있을 때 씁니다. 추가 요금 없이 구독 한도로 만듭니다.' },
+  gpt: { n: 'ChatGPT', chat: 'https://chatgpt.com/', cli: 'Codex', by: 'OpenAI', acc: 'ChatGPT 계정', need: 'ChatGPT 계정으로 로그인해 씁니다. 무료 플랜도 되지만 한도가 적습니다.' },
+  gemini: { n: 'Gemini', chat: 'https://gemini.google.com/app', cli: 'Antigravity CLI', by: 'Google', acc: 'Google 계정', need: 'Google 계정으로 로그인해 씁니다. 무료 계정도 되지만 한도가 있습니다.' }
 };
+/* 예전 버전에서 저장한 API 키를 지운다 */
+Object.keys(PROV).forEach(p => { SS.set('key:' + p, null); LS.set('key:' + p, null); });
 const AI = (() => {
-  const conf = () => LS.get('ai') || {}, key = p => SS.get('key:' + p) || LS.get('key:' + p) || '';
-  const setKey = (p, k, keep) => { SS.set('key:' + p, k); LS.set('key:' + p, keep && k ? k : null); };
-  const err = (m, o = {}) => Object.assign(Error(m), { say: m }, o);
-  const claudeH = k => ({ 'x-api-key': k, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' });
-  const call = async (p, url, init) => {
-    let r; try { r = await fetch(url, init); } catch (e) { if (e.name === 'AbortError') throw e; throw err(`${PROV[p].n}에 연결하지 못했습니다. 인터넷을 확인하거나 복사·붙여넣기 방식으로 바꿔 보세요.`); }
-    if (r.ok) return r; let m = ''; try { const j = await r.json(); m = (Array.isArray(j) ? j[0] : j).error?.message || ''; } catch { }
-    const s = r.status, bill = /credit|quota|billing/i.test(m);
-    throw err((s === 401 || /api key not valid/i.test(m) ? 'API 키가 맞지 않습니다. 키를 다시 확인해 주세요.' : bill ? 'API 잔액이나 사용 한도가 부족합니다. 충전하거나 복사·붙여넣기 방식으로 바꿔 보세요.' : s === 429 ? '요청이 몰려 잠시 막혔습니다. 1분 뒤 다시 해 보세요.' : s === 403 ? '이 키로는 쓸 수 없습니다. 권한을 확인해 주세요.' : s >= 500 ? `${PROV[p].n} 서버가 바쁩니다. 잠시 뒤 다시 해 보세요.` : 'AI가 요청을 받지 않았습니다.') + (m ? ` (${m.slice(0, 200)})` : ''), { status: s });
-  };
-  const ver = s => (s.match(/\d+(\.\d+)?/) || [0])[0] * 1;
-  /* 키가 맞는지 확인하면서 쓸 수 있는 모델 목록을 받는다 */
-  const models = async (p, k) => {
-    if (p === 'claude') { const j = await (await call(p, 'https://api.anthropic.com/v1/models?limit=100', { headers: claudeH(k) })).json(); const L = j.data.filter(m => !(m.max_tokens < 64000)).map(m => ({ id: m.id, n: m.display_name || m.id })); return { L, pick: (L.find(m => m.id === 'claude-opus-5-6') || L.find(m => /opus/.test(m.id)) || L[0])?.id }; }
-    if (p === 'gpt') { const j = await (await call(p, 'https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } })).json(); const L = j.data.map(m => m.id).filter(i => /^gpt-[5-9]/.test(i) && !/audio|realtime|image|search|transcribe|tts|codex|-\d{4}-\d\d-\d\d/.test(i)).sort((a, b) => ver(b) - ver(a) || a.length - b.length).map(id => ({ id, n: id })); return { L, pick: (L.find(m => /^gpt-[\d.]+$/.test(m.id)) || L[0])?.id }; }
-    const j = await (await call(p, 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': k } })).json(); const L = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini-[\d.]+-(pro|flash)/.test(m.name) && !/tts|image|live|audio|embedding|computer|robot/.test(m.name)).map(m => ({ id: m.name.replace('models/', ''), n: m.displayName || m.name })).sort((a, b) => ver(b.id) - ver(a.id) || a.id.length - b.id.length); return { L, pick: (L.find(m => /flash$/.test(m.id)) || L.find(m => /flash/.test(m.id)) || L[0])?.id };
-  };
-  const sse = async function* (r) { const rd = r.body.getReader(), td = new TextDecoder(); let b = ''; for (; ;) { const { value, done } = await rd.read(); b += done ? td.decode() + '\n\n' : td.decode(value, { stream: true }); let i; while ((i = b.search(/\r?\n\r?\n/)) >= 0) { const d = b.slice(0, i).split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('\n'); b = b.slice(i).replace(/^\r?\n\r?\n/, ''); if (d && d !== '[DONE]') { let j; try { j = JSON.parse(d); } catch { continue; } yield j; } } if (done) return; } };
-  /* 윈도우 설치판: PC의 Claude Code에 묻는다. 대화를 남기지 않으므로 이어 달라고 할 때는 앞의 답을 함께 보낸다 */
-  const PCE = { none: 'PC에 Claude Code가 없습니다. AI 연결에서 설치해 주세요.', login: 'Claude Code에 로그인되어 있지 않습니다. AI 연결에서 로그인해 주세요.', limit: '구독 사용 한도에 걸렸습니다. 한도가 풀린 뒤 다시 하거나 다른 방식으로 바꿔 보세요.', fail: 'Claude Code가 답하지 못했습니다. 다시 해 보세요.' };
-  const J = { 'content-type': 'application/json' };
-  const run = {
-    async pc({ msgs, model, search, on, signal }) {
-      let out = ''; const p = msgs.length < 2 ? msgs[0].text : `${msgs[0].text}\n\n[네가 지금까지 쓴 답]\n${msgs[1].text}\n\n[이번에 할 일]\n${msgs[2].text}`, t = desktop.ask(p, { model, search }, m => m.note ? on(out, m.note) : on(out += m.text)), no = () => t.stop(); signal?.addEventListener('abort', no);
-      try { const r = await t.done; if (signal?.aborted) throw new DOMException('', 'AbortError'); if (r.error) throw err((PCE[r.error] || PCE.fail) + (r.message ? ` (${r.message.slice(0, 200)})` : '')); return { text: r.text, cut: r.cut }; } finally { signal?.removeEventListener('abort', no); }
-    },
-    async claude({ msgs, model, k, search, on, signal }) {
-      const M = msgs.map(m => ({ role: m.role, content: m.text })), modern = /^claude-(opus|sonnet|fable|mythos)-(5|4-[678])/.test(model) || /^claude-haiku-5/.test(model), fb = /^claude-(opus-5|fable-5|sonnet-5-[5-9])/.test(model); let out = '', box;
-      for (let n = 0; n < 6; n++) {
-        const body = { model, max_tokens: 64000, stream: true, messages: M }; if (/^claude-\w+-5/.test(model)) body.output_config = { effort: 'medium' }; if (fb) body.fallbacks = 'default'; if (box) body.container = box;
-        if (search) body.tools = [{ type: modern ? 'web_search_20260318' : 'web_search_20250305', name: 'web_search', max_uses: 12 }];
-        const r = await call('claude', 'https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { ...J, ...claudeH(k), ...(fb ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) }, body: JSON.stringify(body) }), C = []; let stop = '';
-        for await (const e of sse(r)) {
-          if (e.type === 'error') throw err('AI가 답하다가 멈췄습니다. 다시 해 보세요.' + (e.error?.message ? ` (${e.error.message.slice(0, 160)})` : ''));
-          if (e.type === 'message_start') box = e.message?.container?.id || box;
-          if (e.type === 'content_block_start') { C[e.index] = { ...e.content_block }; if (/server_tool_use/.test(e.content_block.type)) on(out, '웹에서 확인하는 중'); }
-          if (e.type === 'content_block_delta') { const b = C[e.index], d = e.delta; if (d.type === 'text_delta') { b.text = (b.text || '') + d.text; out += d.text; on(out); } else if (d.type === 'input_json_delta') b._j = (b._j || '') + d.partial_json; else if (d.type === 'thinking_delta') b.thinking = (b.thinking || '') + d.thinking; else if (d.type === 'signature_delta') b.signature = (b.signature || '') + d.signature; else if (d.type === 'citations_delta') (b.citations ||= []).push(d.citation); }
-          if (e.type === 'content_block_stop') { const b = C[e.index]; if (b?._j !== undefined) { try { b.input = JSON.parse(b._j || '{}'); } catch { } delete b._j; } }
-          if (e.type === 'message_delta') { stop = e.delta?.stop_reason || stop; box = e.delta?.container?.id || box; }
-        }
-        if (stop === 'pause_turn') { M.push({ role: 'assistant', content: C.filter(Boolean) }); continue; }
-        if (stop === 'refusal') throw err('AI가 이 요청에는 답하지 않았습니다. 적은 내용을 조금 바꿔 다시 해 보세요.');
-        return { text: out, cut: stop !== 'end_turn' && stop !== 'stop_sequence' };
-      } return { text: out, cut: true };
-    },
-    async gpt({ msgs, model, k, search, on, signal }) {
-      const r = await call('gpt', 'https://api.openai.com/v1/responses', { method: 'POST', signal, headers: { ...J, Authorization: 'Bearer ' + k }, body: JSON.stringify({ model, store: false, stream: true, max_output_tokens: 64000, input: msgs.map(m => ({ role: m.role, content: m.text })), ...(search ? { tools: [{ type: 'web_search' }] } : {}) }) }); let out = '', end = false;
-      for await (const e of sse(r)) { if (e.type === 'response.output_text.delta') on(out += e.delta); else if (/web_search_call\.searching/.test(e.type)) on(out, '웹에서 확인하는 중'); else if (e.type === 'response.completed') end = true; else if (e.type === 'error' || e.type === 'response.failed') throw err('AI가 답하다가 멈췄습니다. 다시 해 보세요. ' + String(e.message || e.response?.error?.message || '').slice(0, 160)); else if (/refusal\.done$/.test(e.type)) throw err('AI가 이 요청에는 답하지 않았습니다.'); }
-      return { text: out, cut: !end };
-    },
-    async gemini({ msgs, model, k, search, on, signal }) {
-      const r = await call('gemini', `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { method: 'POST', signal, headers: { ...J, 'x-goog-api-key': k }, body: JSON.stringify({ contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] })), generationConfig: { maxOutputTokens: 65536 }, ...(search ? { tools: [{ google_search: {} }] } : {}) }) }); let out = '', fin = '';
-      for await (const e of sse(r)) { const c = e.candidates?.[0]; (c?.content?.parts || []).forEach(p => { if (p.text && !p.thought) on(out += p.text); }); fin = c?.finishReason || fin; if (e.promptFeedback?.blockReason) fin = 'SAFETY'; }
-      if (['SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST'].includes(fin)) throw err('AI가 이 요청에는 답하지 않았습니다. 적은 내용을 조금 바꿔 다시 해 보세요.'); return { text: out, cut: fin !== 'STOP' };
-    }
+  const conf = () => { const c = LS.get('ai') || {}, p = PROV[c.p] ? c.p : c.p ? 'claude' : undefined; return { p, mode: c.mode === 'pc' && window.desktop ? 'pc' : 'paste', model: c.mode === 'pc' ? c.model : undefined }; };
+  const err = m => Object.assign(Error(m), { say: m });
+  /* 윈도우 설치판: PC의 프로그램에 묻는다. 대화를 남기지 않으므로 이어 달라고 할 때는 앞의 답을 함께 보낸다 */
+  const PCE = { none: n => `PC에 ${n}이(가) 없습니다. AI 연결에서 설치해 주세요.`, login: n => `${n}에 로그인되어 있지 않습니다. AI 연결에서 로그인해 주세요.`, key: n => `${n}이(가) API 요금으로 로그인되어 있습니다. AI 연결에서 계정으로 다시 로그인해 주세요.`, old: n => `${n} 버전이 맞지 않습니다. AI 연결에서 다시 설치해 주세요.`, limit: () => '사용 한도에 걸렸습니다. 한도가 풀린 뒤 이어서 하거나 채팅 복사·붙여넣기로 바꿔 보세요.', fail: n => `${n}이(가) 답하지 못했습니다. 다시 해 보세요.` };
+  const run = async ({ p, msgs, model, search, on, signal }) => {
+    let out = ''; const q = msgs.length < 2 ? msgs[0] : `${msgs[0]}\n\n[네가 지금까지 쓴 답]\n${msgs[1]}\n\n[이번에 할 일]\n${msgs[2]}`, t = desktop.ask(q, { p, model, search }, m => m.note ? on(out, m.note) : on(out += m.text)), no = () => t.stop(); signal?.addEventListener('abort', no);
+    try { const r = await t.done; if (signal?.aborted) throw new DOMException('', 'AbortError'); if (r.error) throw err((PCE[r.error] || PCE.fail)(PROV[p].cli) + (r.message ? ` (${r.message.slice(0, 200)})` : '')); return { text: r.text, cut: r.cut }; } finally { signal?.removeEventListener('abort', no); }
   };
   /* 답 안의 JSON을 꺼낸다. 끊겼으면 {cut:1} */
   const scan = t => { const i = t.search(/\{\s*["“]/); if (i < 0) return null; let d = 0, q = false; for (let j = i; j < t.length; j++) { const c = t[j]; if (q) { if (c === '\\') j++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === '{' || c === '[') d++; else if ((c === '}' || c === ']') && !--d) return { s: t.slice(i, j + 1) }; } return { cut: 1, s: t.slice(i) }; };
@@ -68,45 +22,40 @@ const AI = (() => {
   const join = (a, b) => { a = a.replace(/\s*```\s*$/, ''); b = b.replace(/^[\s\S]{0,200}?```(?:json)?[ \t]*\n/, ''); for (let n = Math.min(600, a.length, b.length); n > 5; n--) if (a.endsWith(b.slice(0, n))) return a + b.slice(n); return a + b; };
   const MORE = '답이 중간에 끊겼어. 끊긴 바로 그 글자 다음부터 이어서 나머지만 출력해. 처음부터 다시 쓰거나 설명을 붙이지 말고, 앞부분과 이어 붙이면 올바른 JSON 하나가 되게 해.';
   const ask = async (text, { on = () => { }, signal, search } = {}) => {
-    const c = conf(), pc = c.mode === 'pc', k = key(c.p); if (!pc && !k) throw err('API 키가 없습니다. AI 연결에서 키를 넣어 주세요.', { nokey: 1 }); let all = '';
+    const c = conf(); let all = '';
     for (let n = 0; n < 4; n++) {
-      const r = await run[pc ? 'pc' : c.p]({ model: c.model, k, signal, search: search && !n, msgs: n ? [{ role: 'user', text }, { role: 'assistant', text: all.trimEnd() }, { role: 'user', text: MORE }] : [{ role: 'user', text }], on: (t, w) => on(n ? all + t : t, w) });
+      const r = await run({ p: c.p, model: c.model, signal, search: search && !n, msgs: n ? [text, all.trimEnd(), MORE] : [text], on: (t, w) => on(n ? all + t : t, w) });
       all = n ? join(all, r.text) : r.text; const p = parse(all); if (p.o) return p.o; if (!p.cut || !r.text.trim()) { if (r.cut && !n && r.text.trim()) continue; break; }
-    } throw err('AI의 답을 읽지 못했습니다. 다시 해 보거나 다른 모델을 골라 보세요.');
+    } throw err('AI의 답을 읽지 못했습니다. 다시 해 보세요.');
   };
-  return { conf, key, setKey, models, ask, parse, join, MORE, ready: () => { const c = conf(); return !!c.p && (c.mode === 'paste' || (c.mode === 'pc' ? !!window.desktop : !!key(c.p))); }, label: () => { const c = conf(); return c.p ? `${PROV[c.p].n}, ${c.mode === 'paste' ? '복사·붙여넣기' : c.mode === 'pc' ? '내 PC 구독' : 'API 키'}` : '연결 안 됨'; } };
+  return { conf, ask, parse, join, MORE, ready: () => !!conf().p, label: () => { const c = conf(); return c.p ? `${PROV[c.p].n}, ${c.mode === 'pc' ? '내 PC에서 자동' : '복사·붙여넣기'}` : '고르지 않음'; } };
 })();
 
 /* 연결 화면 */
 const aiForm = then => {
-  const PC = window.desktop, c = { p: 'claude', mode: 'paste', ...AI.conf() }; let L = null, S = null, poll = 0;
+  const PC = window.desktop, c = { ...AI.conf() }; c.p ||= 'claude'; let S = null, poll = 0;
   const draw = () => {
-    if (c.mode === 'pc' && (!PC || c.p !== 'claude')) c.mode = 'paste'; const P = PROV[c.p], k = AI.key(c.p);
+    const P = PROV[c.p];
     show(`<form method="dialog"><h2>어떤 AI로 만들까요?</h2><div class="seg" role="group" aria-label="AI 고르기">${Object.keys(PROV).map(p => `<button type="button" data-p="${p}" aria-pressed="${p === c.p}">${PROV[p].n}</button>`).join('')}</div>
-    <label class="kk"><input type="radio" name="md" value="paste" ${c.mode === 'paste' ? 'checked' : ''}><span><b>${P.n} 채팅에 복사·붙여넣기 (기본, 무료 계정 가능)</b><span class="sub">앱이 만든 질문을 ${P.n} 채팅에 보내고, 받은 답을 여기에 붙여 넣습니다. 돈이 들지 않습니다.</span></span></label>
-    ${PC && c.p === 'claude' ? `<label class="kk"><input type="radio" name="md" value="pc" ${c.mode === 'pc' ? 'checked' : ''}><span><b>내 PC의 Claude Code로 자동 연결</b><span class="sub">유료 구독이 있을 때 씁니다. API 키 없이 구독 한도로 만듭니다. 처음 한 번 설치와 로그인이 필요합니다.</span></span></label>${c.mode === 'pc' ? `<div class="box" id="pcs">${pcBox()}</div>` : ''}` : ''}
-    <label class="kk"><input type="radio" name="md" value="key" ${c.mode === 'key' ? 'checked' : ''}><span><b>API 키로 자동 연결</b><span class="sub">키를 한 번 넣으면 버튼만 눌러 끝납니다. ${P.pay}</span></span></label>
-    ${c.mode === 'key' ? `<div class="box"><ol><li>${ext(P.keys, P.n + ' 키 만드는 곳 열기')}에서 로그인하고 새 키를 만드세요.</li><li>키를 복사해 아래에 붙여 넣고 "키 확인"을 누르세요.</li></ol><label>API 키<input id="ak" type="password" autocomplete="off" placeholder="${P.hint}..." value="${esc(k)}"></label><label class="kk"><input id="akeep" type="checkbox" ${LS.get('key:' + c.p) ? 'checked' : ''}><span>이 기기에 키 저장하기<span class="sub">끄면 창을 닫을 때 지워집니다. 같이 쓰는 컴퓨터에서는 끄세요.</span></span></label><div class="bar" style="justify-content:flex-start"><button type="button" id="akc">키 확인</button>${k ? '<button type="button" id="akx">키 지우기</button>' : ''}</div>${L ? `<label>모델<select id="am">${L.map(m => `<option value="${esc(m.id)}" ${m.id === c.model ? 'selected' : ''}>${esc(m.n)}</option>`).join('')}</select></label>` : c.model && k ? `<p class="sub">모델: ${esc(c.model)}</p>` : ''}<p class="sub">키는 이 브라우저에만 두고 ${P.n} 회사 서버로만 보냅니다.</p></div>` : ''}
+    ${PC ? `<label class="kk"><input type="radio" name="md" value="paste" ${c.mode === 'paste' ? 'checked' : ''}><span><b>${P.n} 채팅에 복사·붙여넣기 (기본, 무료 계정 가능)</b><span class="sub">앱이 만든 질문을 ${P.n} 채팅에 보내고, 받은 답을 여기에 붙여 넣습니다.</span></span></label>
+    <label class="kk"><input type="radio" name="md" value="pc" ${c.mode === 'pc' ? 'checked' : ''}><span><b>내 PC의 ${P.cli}로 자동 연결</b><span class="sub">${P.need} 처음 한 번 설치와 로그인이 필요합니다.</span></span></label>${c.mode === 'pc' ? `<div class="box" id="pcs">${pcBox()}</div>` : ''}` : `<p>앱이 만든 질문을 ${P.n} 채팅에 보내고, 받은 답을 여기에 붙여 넣습니다. 무료 계정으로 됩니다.</p>`}
     <p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">취소</button><button class="pri">${then ? '다음' : '저장'}</button></div></form>`, async () => {
-      if (c.mode === 'pc') { S = await PC.status(); if (!S.found || !S.login) { pcDraw(); return S.found ? '먼저 로그인해 주세요.' : '먼저 Claude Code를 설치해 주세요.'; } c.model = $('pm')?.value || c.model || 'sonnet'; clearInterval(poll); }
-      if (c.mode === 'key') { if (!L && !(k && c.model && $('ak').value.trim() === k)) { if (!await check()) return false; } c.model = $('am')?.value || c.model; AI.setKey(c.p, $('ak').value.trim(), $('akeep').checked); if (!c.model) return '쓸 수 있는 모델이 없습니다.'; }
-      LS.set('ai', { p: c.p, mode: c.mode, model: c.mode === 'paste' ? undefined : c.model }); if (then) setTimeout(then); else act.airef?.();
+      if (c.mode === 'pc') { S = await PC.status(c.p); if (!S.found || !S.login || S.console) { pcDraw(); return S.found ? '먼저 로그인해 주세요.' : `먼저 ${P.cli}를 설치해 주세요.`; } c.model = c.p === 'claude' ? $('pm')?.value || c.model || 'sonnet' : undefined; clearInterval(poll); }
+      LS.set('ai', { p: c.p, mode: c.mode, model: c.mode === 'pc' ? c.model : undefined }); if (then) setTimeout(then); else act.airef?.();
     });
-    dlg.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { c.p = b.dataset.p; c.model = AI.conf().p === c.p ? AI.conf().model : undefined; L = null; draw(); }); dlg.querySelectorAll('[name=md]').forEach(r => r.onchange = () => { c.mode = r.value; c.model = AI.conf().mode === c.mode ? AI.conf().model : undefined; draw(); }); if (c.mode === 'pc') pcWire();
-    if ($('akc')) $('akc').onclick = check; if ($('akx')) $('akx').onclick = () => { AI.setKey(c.p, ''); L = null; c.model = undefined; draw(); };
+    dlg.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (c.p === b.dataset.p) return; c.p = b.dataset.p; S = null; draw(); }); dlg.querySelectorAll('[name=md]').forEach(r => r.onchange = () => { c.mode = r.value; draw(); }); if (c.mode === 'pc') pcWire();
   };
-  /* PC의 Claude Code 상태. 설치나 로그인을 기다리는 동안 3초마다 다시 본다 */
+  /* PC 프로그램의 상태. 설치나 로그인을 기다리는 동안 3초마다 다시 본다 */
   const PCM = [['sonnet', 'Sonnet (추천, 한도를 적게 씀)'], ['opus', 'Opus (더 꼼꼼함, 한도를 많이 씀)'], ['haiku', 'Haiku (빠름, 정확도 낮음)']];
-  const pcBox = () => !S ? '<p>Claude Code를 확인하는 중입니다.</p>' : !S.found ? '<b>1. Claude Code 설치</b><p class="sub">버튼을 누르면 검은 창이 열리고 Anthropic의 공식 설치 프로그램이 실행됩니다. 끝나면 이 화면이 저절로 바뀝니다.</p><button type="button" class="pri" id="pci">설치하기</button>' : !S.login ? '<b>2. Claude 구독 계정으로 로그인</b><p class="sub">버튼을 누르면 브라우저에 로그인 화면이 열립니다. 승인한 뒤 돌아오면 이 화면이 저절로 바뀝니다. 창에서 코드를 물으면 브라우저에 나온 코드를 붙여 넣으세요.</p><button type="button" class="pri" id="pcl">로그인하기</button>' : `<p class="ok">연결됐습니다.${S.plan ? ' 플랜: ' + esc(S.plan) : ''}</p>${S.console ? '<p class="err">구독이 아니라 API 요금으로 로그인되어 있습니다. 구독으로 쓰려면 다시 로그인하세요.</p><button type="button" id="pcl">구독 계정으로 로그인</button>' : ''}<label>모델<select id="pm">${PCM.map(([v, t]) => `<option value="${v}" ${v === c.model ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  const pcDraw = () => { const b = $('pcs'); if (!b) return; if ($('pm')) c.model = $('pm').value; b.innerHTML = pcBox(); const go = (id, f, m) => { if ($(id)) $(id).onclick = async () => { $('fe').textContent = await f() ? '' : m; }; }; go('pci', PC.install, '설치 창을 열지 못했습니다.'); go('pcl', PC.login, '로그인 창을 열지 못했습니다.'); };
-  const pcWire = () => { clearInterval(poll); let busy = false; const see = async () => { if (!$('pcs') || !dlg.open) return clearInterval(poll); if (busy || S?.login && !S.console) return; busy = true; const o = JSON.stringify(S); try { S = await PC.status(); } catch { } busy = false; if (JSON.stringify(S) !== o) pcDraw(); }; pcDraw(); poll = setInterval(see, 3000); see(); };
-  const check = async () => { const k = $('ak').value.trim(), keep = $('akeep').checked; if (!k) { $('fe').textContent = '키를 붙여 넣어 주세요.'; return false; } $('akc').disabled = true; $('fe').textContent = '확인하는 중입니다.'; try { const r = await AI.models(c.p, k); if (!r.L.length) throw { say: '이 키로 쓸 수 있는 모델이 없습니다.' }; AI.setKey(c.p, k, keep); L = r.L; if (!L.some(m => m.id === c.model)) c.model = r.pick; draw(); $('fe').className = 'ok'; $('fe').textContent = '연결됐습니다.'; return true; } catch (e) { $('fe').textContent = e.say || '확인하지 못했습니다.'; $('akc').disabled = false; return false; } };
+  const pcBox = () => { const P = PROV[c.p]; return !S ? `<p>${P.cli}를 확인하는 중입니다.</p>` : !S.found ? `<b>1. ${P.cli} 설치</b><p class="sub">버튼을 누르면 검은 창이 열리고 ${P.by}의 공식 설치 프로그램이 실행됩니다. 끝나면 이 화면이 저절로 바뀝니다.</p><button type="button" class="pri" id="pci">설치하기</button>` : !S.login ? `<b>2. ${P.acc}으로 로그인</b><p class="sub">버튼을 누르면 브라우저에 로그인 화면이 열립니다. 승인한 뒤 돌아오면 이 화면이 저절로 바뀝니다. 창에서 코드를 물으면 브라우저에 나온 코드를 붙여 넣으세요.</p><button type="button" class="pri" id="pcl">로그인하기</button>` : S.console ? `<p class="err">계정이 아니라 API 요금으로 로그인되어 있습니다. 추가 요금이 들 수 있어 연결하지 않았습니다.</p><button type="button" class="pri" id="pcl">${P.acc}으로 로그인</button>` : `<p class="ok">연결됐습니다.${S.plan ? ' 플랜: ' + esc(S.plan) : ''}</p>${c.p === 'claude' ? `<label>모델<select id="pm">${PCM.map(([v, t]) => `<option value="${v}" ${v === c.model ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}`; };
+  const pcDraw = () => { const b = $('pcs'); if (!b) return; if ($('pm')) c.model = $('pm').value; b.innerHTML = pcBox(); const go = (id, f, m) => { if ($(id)) $(id).onclick = async () => { $('fe').textContent = await f(c.p) ? '' : m; }; }; go('pci', PC.install, '설치 창을 열지 못했습니다.'); go('pcl', PC.login, '로그인 창을 열지 못했습니다.'); };
+  const pcWire = () => { clearInterval(poll); let busy = false; const p = c.p, see = async () => { if (!$('pcs') || !dlg.open || c.p !== p) return clearInterval(my); if (busy || S?.login && !S.console) return; busy = true; const o = JSON.stringify(S); let n = S; try { n = await PC.status(p); } catch { } busy = false; if (c.p !== p) return; S = n; if (JSON.stringify(S) !== o) pcDraw(); }; pcDraw(); const my = poll = setInterval(see, 3000); see(); };
   draw();
 };
 act.aiset = () => aiForm(); act.airef = () => { if (D && !$('app').hidden && page === 'ai') paint(true); };
 
 /* 질문을 보내고 답(JSON)을 받아 온다. ok(o)가 문자열을 돌려주면 그 까닭을 보여 준다 */
-/* o: {step 진행 표시, intro 안내, search 웹 검색 기본값, auto 묻지 않고 시작, est 예상 요금}. prompt가 여럿이면 자동 연결은 함께 보낸다 */
+/* o: {step 진행 표시, intro 안내, search 웹 검색 기본값, auto 묻지 않고 시작, est 묻는 횟수}. prompt가 여럿이면 자동 연결은 함께 보낸다 */
 const consult = (prompt, title, ok, o = {}) => AI.conf().mode !== 'paste' ? direct([].concat(prompt), title, ok, o) : pasted([].concat(prompt)[0], title, ok, o);
 const barOf = s => s ? `<div class="prog"><i style="width:${s[0] / s[1] * 100}%"></i></div><p class="sub">${s[0]} / ${s[1]}단계</p>` : '';
 const pasted = (prompt, title, ok, o) => {
@@ -127,7 +76,7 @@ const direct = (Q, title, ok, o) => {
     await Promise.all([work(), work(), work()]); clearInterval(tick); if (my.signal.aborted) return; if (!bad) { dlg.close(); return o.then?.(); }
     if ($('fe')) { console.warn(bad); $('fe').textContent = (bad.say || '답을 처리하지 못했습니다. 다시 해 보세요.') + (all > left.length ? ' 받은 답은 저장했습니다.' : ''); $('gob').disabled = false; $('gob').textContent = '다시 하기'; $('pg').textContent = ''; }
   };
-  show(`<form method="dialog">${barOf(o.step)}<h2>${title}</h2><p>${P.n}(${esc(AI.conf().model)})에게 보냅니다.${AI.conf().mode === 'pc' ? ' 구독 한도를 씁니다.' : ''} 몇 분 걸릴 수 있으니 이 화면을 켜 두세요.</p>${o.est ? `<p class="warn">${o.est}</p>` : ''}<label class="kk"><input type="checkbox" id="ws" ${o.search ? 'checked' : ''}><span>웹 검색으로 확인하기<span class="sub">요금, 노선, 영업시간이 정확해지지만 느리고 ${AI.conf().mode === 'pc' ? '한도를 더 씁니다' : '요금이 더 듭니다'}.</span></span></label><p id="pg" class="ok" role="status"></p><p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" id="gox">${o.step ? '나중에 이어서' : '취소'}</button><button class="pri" id="gob">보내기</button></div></form>`, () => { start(); return false; });
+  show(`<form method="dialog">${barOf(o.step)}<h2>${title}</h2><p>${P.n}${AI.conf().model ? `(${esc(AI.conf().model)})` : ''}에게 보내고 내 계정의 한도를 씁니다. 몇 분 걸릴 수 있으니 이 화면을 켜 두세요.</p>${o.est ? `<p class="sub">${o.est}</p>` : ''}<label class="kk"><input type="checkbox" id="ws" ${o.search ? 'checked' : ''}><span>웹 검색으로 확인하기<span class="sub">요금, 노선, 영업시간이 정확해지지만 느리고 한도를 더 씁니다.</span></span></label><p id="pg" class="ok" role="status"></p><p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" id="gox">${o.step ? '나중에 이어서' : '취소'}</button><button class="pri" id="gob">보내기</button></div></form>`, () => { start(); return false; });
   $('gox').onclick = () => { ac?.abort(); dlg.close(); }; if (o.auto) start();
 };
 dlg.addEventListener('cancel', e => { if ($('gob')?.disabled || $('ans')?.value) e.preventDefault(); });
@@ -275,7 +224,7 @@ const Fit = (() => {
     const has = new Set(T.plan.flat().map(s => s.id)); T0.plan.flat().filter(s => s.must && !has.has(s.id)).forEach(s => skip.push(`꼭 가고 싶다고 한 곳이 빠집니다: ${s.n}`)); tie(T, hit); return { T, skip, ch: changes(T0, T), reply: str(J.reply, 1000) };
   };
   /* 파일에서 불러온 여행도 같은 검사를 거친다 */
-  const load = T => { T = obj(T); if (!T.id || !Array.isArray(T.days) || !Array.isArray(T.plan) || T.days.length !== T.plan.length || !T.days.length || !pos(obj(T.arr)) || !pos(obj(T.dep))) return null; T = clone(T); T.id = str(T.id, 40).replace(/[^\w-]/g, '') || uid('t'); ['stays', 'costs', 'book', 'shop', 'wish', 'pack', 'tips', 'exp', 'rev', 'people'].forEach(k => T[k] = arr(T[k])); if (T.days.some(d => !/^\d{4}-\d\d-\d\d$/.test(d.date)) || T.stays.some(s => !arr(s.opts).length) || !T.people.length || !(obj(T.cur).krw > 0)) return null; if (T.plan.flat().some(s => !s.slot && !pos(s))) return null; [...T.plan.flat(), ...T.wish].forEach(s => { if (s.url) s.url = Trav.url(s.url); if (s.alts) s.alts = arr(s.alts).map(x => ({ ...alt({ ...x, open: undefined, close: undefined }), ...(Number.isFinite(x?.open) ? { open: x.open, close: +x.close || 1440 } : {}) })).filter(x => x.id); }); T.stays.forEach(s => s.opts.forEach(o => { if (o.url) o.url = Trav.url(o.url); })); Trav.T(T, T.days[0].date, T.days.at(-1).date); T.roads = obj(T.roads); T.land = arr(T.land); T.cur.krw = +T.cur.krw; T.budget = num(T.budget, 0, 1e9); T.stays.forEach(s => s.nights = Math.round(num(s.nights, 1, 60, 1))); T.days.forEach(d => { d.start = num(d.start, 0, 2880, 540); d.end = num(d.end, 0, 4320, 1290); d.dow = new Date(d.date + 'T00:00Z').getUTCDay(); }); return T; };
+  const load = T => { T = obj(T); if (!T.id || !Array.isArray(T.days) || !Array.isArray(T.plan) || T.days.length !== T.plan.length || !T.days.length || !pos(obj(T.arr)) || !pos(obj(T.dep))) return null; T = clone(T); T.id = str(T.id, 40).replace(/[^\w-]/g, '') || uid('t'); ['stays', 'costs', 'book', 'shop', 'wish', 'pack', 'tips', 'exp', 'rev', 'people'].forEach(k => T[k] = arr(T[k])); if (T.days.some(d => !/^\d{4}-\d\d-\d\d$/.test(d.date)) || T.stays.some(s => !arr(s.opts).length) || !T.people.length || !(obj(T.cur).krw > 0)) return null; if (T.plan.flat().some(s => !s.slot && !pos(s))) return null; [...T.plan.flat(), ...T.wish].forEach(s => { if (s.url) s.url = Trav.url(s.url); if (s.alts) s.alts = arr(s.alts).map(x => ({ ...alt({ ...x, open: undefined, close: undefined }), ...(Number.isFinite(x?.open) ? { open: x.open, close: +x.close || 1440 } : {}) })).filter(x => x.id); }); T.stays.forEach(s => s.opts.forEach(o => { if (o.url) o.url = Trav.url(o.url); })); Trav.T(T, T.days[0].date, T.days.at(-1).date); if (T.bk) T.bk = Book.load(T.bk); T.roads = obj(T.roads); T.land = arr(T.land); T.cur.krw = +T.cur.krw; T.budget = num(T.budget, 0, 1e9); T.stays.forEach(s => s.nights = Math.round(num(s.nights, 1, 60, 1))); T.days.forEach(d => { d.start = num(d.start, 0, 2880, 540); d.end = num(d.end, 0, 4320, 1290); d.dow = new Date(d.date + 'T00:00Z').getUTCDay(); }); return T; };
   return { trip, patch, load, pos };
 })();
 act.ask = () => { const q = $('ask').value.trim(); asked = q; if (!q) return toast('바꾸고 싶은 것을 적어 주세요.'); if (!AI.ready()) return aiForm(act.ask0); act.ask0(); };

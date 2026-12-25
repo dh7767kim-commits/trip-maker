@@ -62,9 +62,8 @@ Object.assign(act, {
 const Gen = (() => {
   const get = () => LS.get('job'), put = f => { const j = get(); if (j) { f(j); LS.set('job', j); } }, ARR = v => Array.isArray(v) ? v : [], SIZE = 4;
   const small = j => datesOf(j.a).length <= SIZE, left = j => datesOf(j.a).filter(d => !j.days[d]), packs = L => { const o = []; for (let i = 0; i < L.length; i += SIZE) o.push(L.slice(i, i + SIZE)); return o; };
-  const total = j => 2 + (small(j) ? 0 : Math.ceil(datesOf(j.a).length / SIZE)), RATE = [[/opus/, 4, 20], [/sonnet/, 2, 10], [/haiku/, .1, .5], [/fable/, 8, 40]];
-  /* 한 번 부를 때 읽는 글 4만, 쓰는 글 1만 토큰, 검색 8번쯤으로 어림한다 */
-  const est = j => { const c = AI.conf(); if (c.mode !== 'key') return c.mode === 'pc' ? `모두 ${total(j)}번쯤 묻습니다.` : ''; const r = c.p === 'claude' && RATE.find(x => x[0].test(c.model)), n = total(j) + 1; if (!r) return `모두 ${n}번쯤 묻습니다. 요금은 쓰는 만큼 듭니다.`; const u = n * (r[1] * .04 + r[2] * .01 + .08); return `모두 ${n}번쯤 묻고 약 $${(u * .5).toFixed(1)}~${(u * 1.8).toFixed(1)}(어림값) 듭니다. 웹 검색을 끄거나 Sonnet을 고르면 줄어듭니다.`; };
+  const total = j => 2 + (small(j) ? 0 : Math.ceil(datesOf(j.a).length / SIZE));
+  const est = j => `모두 ${total(j)}번쯤 묻습니다.`;
   const opt = (j, step, more) => ({ step: [step, total(j)], search: j.search !== false, onSearch: v => put(j => j.search = v), auto: step > 1, then: next, ...more });
   const chat = f => AI.conf().mode === 'paste' ? (...x) => { const r = f(...x); if (typeof r !== 'string') setTimeout(next); return r; } : f;
   /* 고른 항공편의 날짜와 시각을 조건에 넣는다 */

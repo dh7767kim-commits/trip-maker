@@ -11,13 +11,23 @@
 - **윈도우 설치판**: [trip-maker-setup.exe 받기](https://github.com/dh7767kim-commits/trip-maker/releases/latest/download/trip-maker-setup.exe)
 
 ## 윈도우 설치판
-유료 구독이 있으면 PC에 설치된 [Claude Code](https://code.claude.com/docs)를 불러 자기 Claude 구독 한도로 일정을 만듭니다. API 키가 필요 없습니다.
+채팅에 복사·붙여넣기 대신 PC에 설치된 AI를 자동으로 부를 수 있습니다. 자기 계정의 한도를 씁니다.
+
+| AI | 쓰는 프로그램 | 계정 |
+|---|---|---|
+| Claude | [Claude Code](https://code.claude.com/docs) | 유료 구독 |
+| ChatGPT | [Codex CLI](https://github.com/openai/codex) | 무료도 되지만 한도가 적음 |
+| Gemini | [Antigravity CLI](https://antigravity.google/docs/cli/headless/) | 무료도 되지만 한도가 있음 |
 
 1. 설치 파일을 실행합니다. "Windows의 PC 보호" 화면이 나오면 **추가 정보 → 실행**을 누릅니다. 유료 서명 인증서가 없어서 나오는 화면입니다.
-2. 앱에서 **새 여행 만들기 → 내 PC의 Claude Code로 자동 연결**을 고릅니다.
-3. 안내에 따라 Claude Code 설치와 로그인을 한 번 합니다.
+2. 앱에서 **설정 → AI**를 누르고 AI와 **내 PC의 ...로 자동 연결**을 고릅니다.
+3. 안내에 따라 설치와 로그인을 한 번 합니다.
 
-Claude, ChatGPT, Gemini의 API 키나 채팅 복사·붙여넣기로도 쓸 수 있습니다.
+## 예약하기
+예약 탭에서 숙소, 항공권, 렌터카, 예약이 필요한 곳을 하나씩 예약합니다. 결제가 끝나면 **결제 완료 페이지에 나온 금액**이 지출에 들어가고 예약 완료로 바뀝니다. 공유한 여행이면 모두에게 반영됩니다.
+
+- **어디서나 (무료)**: 날짜와 인원이 들어간 예약 페이지를 열어 직접 결제하고, 완료 페이지를 복사해 붙여 넣습니다. 금액은 기기 안에서만 읽습니다.
+- **윈도우 설치판 + Claude 유료 구독**: Claude가 [크롬 확장 프로그램](https://claude.ai/chrome)으로 결제 직전까지 진행합니다. 개인정보와 카드는 직접 넣고, 결제 단추도 직접 누릅니다. Claude는 그동안 화면을 보지 않도록 지시받습니다.
 
 ## 자료가 가는 곳
-여행, 답변, API 키는 쓰는 사람의 기기에만 저장됩니다. 질문은 고른 AI에게만, 장소 위치와 이름은 지도 서비스(OpenFreeMap, FOSSGIS, Nominatim)에만 보냅니다. 이 저장소로는 아무것도 오지 않습니다.
+여행과 답변은 쓰는 사람의 기기에만 저장됩니다. 질문은 고른 AI에게만, 장소 위치와 이름은 지도 서비스(OpenFreeMap, FOSSGIS, Nominatim)에만 보냅니다. 이 저장소로는 아무것도 오지 않습니다.

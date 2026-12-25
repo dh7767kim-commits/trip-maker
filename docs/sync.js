@@ -2,7 +2,7 @@
    모든 화면은 원본에 열린 조각을 얹어 보여 준다. 원본은 주인 열쇠(Contents)가 있는 앱만 고치고, 합친 조각의 이슈를 닫는다.
    친구가 쓰는 열쇠(rk)는 Issues만 되며 암호화된 원본 안에 있다. */
 const Sync = (() => {
-  const KEYS = ['title', 'sum', 'people', 'budget', 'cur', 'mode', 'arr', 'dep', 'days', 'plan', 'stays', 'costs', 'book', 'shop', 'wish', 'pack', 'tips', 'exp', 'rev', 'fly', 'car', 'tr'], TITLE = 'trip patch';
+  const KEYS = ['title', 'sum', 'people', 'budget', 'cur', 'mode', 'arr', 'dep', 'days', 'plan', 'stays', 'costs', 'book', 'shop', 'wish', 'pack', 'tips', 'exp', 'rev', 'fly', 'car', 'tr', 'bk'], TITLE = 'trip patch';
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), isO = x => x && typeof x === 'object' && !Array.isArray(x), ids = a => Array.isArray(a) && a.every(x => isO(x) && x.id), pick = (o, ks = KEYS) => Object.fromEntries(ks.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
   /* 마지막으로 같았던 상태(b)를 기준으로 내 것(m)과 남의 것(t)을 항목마다 합친다. 같은 칸을 둘 다 고치면 m이 남는다 */
   const merge = (b, m, t) => {
