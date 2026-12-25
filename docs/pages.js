@@ -5,7 +5,7 @@ const dl = L => `<dl class="dl">${L.map(([t, v, s, c]) => `<div><dt>${t}</dt><dd
 const CAT = ['항공', '숙박', '교통', '식비', '입장·체험', '쇼핑', '기타'], people = () => D.people.map((p, i) => [String(i), p]);
 const budget = () => {
   const b = Object.fromEntries(CAT.map(c => [c, 0])); D.stays.forEach(s => b['숙박'] += (hotel(s).cost || 0) * s.nights); D.costs.forEach(x => b[CAT.includes(x.cat) ? x.cat : '기타'] += x.cost || 0);
-  plan.flat().forEach(s => b[s.k === 'food' ? '식비' : s.k === 'move' ? '교통' : s.k === 'shop' ? '쇼핑' : '입장·체험'] += s.cost || 0); D.shop.forEach(x => b['쇼핑'] += x.cost || 0); b['항공'] += (Trav.pick(D.fly)?.cost || 0) * D.people.length / D.cur.krw; b['교통'] += Trav.pick(D.car)?.cost || 0; return b;
+  plan.flat().forEach(s => b[s.k === 'food' ? '식비' : s.k === 'move' ? '교통' : s.k === 'shop' ? '쇼핑' : '입장·체험'] += s.cost || 0); D.shop.forEach(x => b['쇼핑'] += x.cost || 0); const f = Trav.pick(D.fly); if (f) b[f.kind === '비행기' ? '항공' : '교통'] += f.cost * D.people.length / D.cur.krw; /* 일정에 맞춘 적이 없는 구간은 장소 쪽 요금이 남아 있어 두 번 세지 않는다 */ (D.hop || []).filter(h => h.ok).forEach(h => { const o = Trav.pick(h); b[o.kind === '비행기' ? '항공' : '교통'] += o.cost * D.people.length / D.cur.krw; }); b['교통'] += Trav.pick(D.car)?.cost || 0; return b;
 };
 const expWon = x => x.cur === 'KRW' ? x.amt : toWon(x.amt);
 /* 사람마다 낸 돈과 쓴 돈을 맞춰 가장 적은 횟수로 주고받게 한다 */
@@ -72,6 +72,6 @@ Object.assign(act, {
   fix() { const L = audit(D); L.sort((a, b) => (a.soft || 0) - (b.soft || 0)); page = 'ai'; frame(); asked = '자동 검수에서 나온 문제를 고쳐 줘. 영업시간과 노선은 웹에서 확인해 채워 줘.\n' + auditTxt(L.slice(0, 40)).map(t => '- ' + t).join('\n'); if ($('ask')) $('ask').value = asked; paint(); act.ask(); },
   posok(b) { edit(D => { const s = D.plan.flat().find(x => x.id === b.dataset.id) || D.stays.flatMap(x => x.opts).find(x => x.id === b.dataset.id); if (s) s.ok = 1; }); },
   wadd(b) { const w = { ...by(D.wish, b.dataset.id) }; w.d ||= 60; delete w.area; const o = Engine.suggest(days, plan, w)[0]; edit(D => { const p = plan; p[o.day].splice(o.pos, 0, w); D.plan = back(p); }, `${lab(days[o.day])} ${hm(o.row.st)}에 넣었습니다.`); },
-  apply() { const p = { ...prop, ...Fit.patch(D, prop.raw) }; prop = null; asked = ''; if ($('ask')) $('ask').value = ''; edit(D => { ['plan', 'stays', 'shop', 'wish', 'days'].forEach(k => D[k] = p.T[k]); (D.rev ||= []).push({ id: uid('v'), at: Date.now(), q: p.q, reply: p.reply, ch: p.ch }); }, '일정에 넣었습니다.'); }, drop() { prop = null; paint(true); }
+  apply() { const p = { ...prop, ...Fit.patch(D, prop.raw) }; prop = null; asked = ''; if ($('ask')) $('ask').value = ''; edit(D => { ['plan', 'stays', 'shop', 'wish', 'days'].forEach(k => D[k] = p.T[k]); const w = Trav.fit, h = w.q && w.q === p.q && D.hop?.find(x => x.id === w.id); if (h) h.ok = w.sel; (D.rev ||= []).push({ id: uid('v'), at: Date.now(), q: p.q, reply: p.reply, ch: p.ch }); }, '일정에 넣었습니다.'); }, drop() { prop = null; paint(true); }
 });
 document.addEventListener('change', e => { const d = e.target.dataset; if (d.ck) { const [k, id] = d.ck.split('|'); edit(D => by(D[k], id).done = e.target.checked ? 1 : 0); } else if (d.hotel) { const [s, o] = d.hotel.split('|'); edit(D => by(D.stays, s).sel = o, '숙소를 바꿨습니다.'); } });
