@@ -1,5 +1,5 @@
 /* 여행 화면: 지도, 시간표, 장소 추가, 나머지 탭. 앱과 내보낸 페이지가 같이 쓴다 */
-const SHELL = `<header id="top"><h1 id="title"></h1><nav id="nav" aria-label="메뉴"></nav><div class="tools"><button id="home-b" data-a="home">내 여행</button><button id="share" class="pri" data-a="share">저장·공유</button></div></header>
+const SHELL = `<header id="top"><h1 id="title"></h1><nav id="nav" aria-label="메뉴"></nav><div class="tools"><button id="sync" data-a="sync" hidden></button><button id="home-b" data-a="home">내 여행</button><button id="share" class="pri" data-a="share">저장·공유</button></div></header>
 <section id="sched"><nav id="days" aria-label="날짜 고르기"></nav><div id="mapbox"><div id="map" aria-label="지도"></div><div id="play"><p id="now"></p><button id="go">재생</button><input id="time" type="range" min="0" max="1" value="0" aria-label="시각"></div></div><main id="side"></main></section><main id="page" hidden></main>`;
 const PAGES = [['plan', '일정·지도'], ['move', '교통'], ['stay', '숙소'], ['book', '예약'], ['money', '지출·정산'], ['food', '관광·맛집'], ['shop', '쇼핑'], ['prep', '준비물'], ['ai', 'AI로 고치기']];
 const NEW = '<span class="new">NEW</span>', isNew = s => s.nt && Date.now() - s.nt < 7 * 864e5;

@@ -46,7 +46,7 @@ const V = {
   ai() {
     const R = [...(D.rev || [])].map((r, i) => ({ ...r, no: i + 1 })).reverse();
     return ph('AI로 고치기', '바꾸고 싶은 것을 말로 적으면 AI가 고칠 내용을 만들고, 확인한 뒤 일정에 넣습니다.') + `<label class="full">어떻게 바꿀까요?<textarea id="ask" placeholder="예: 둘째 날을 더 여유롭게. 저녁은 해산물로 바꿔 줘">${esc(asked)}</textarea></label><div class="bar">${btn('ask', 'AI에게 시키기', '', 'pri')}${btn('aiset', `AI: ${esc(AI.label())}`)}</div><div id="air" aria-live="polite">${draftHtml()}</div>
-    <section><h2>고친 이력</h2>${R.map(r => `<details class="rv"><summary><span><b>Rev ${r.no}</b> ${esc(r.q)}<span class="sub">${stamp(r.at)}</span></span></summary>${r.reply ? `<p>${esc(r.reply)}</p>` : ''}${chHtml(r.ch)}</details>`).join('') || '<p class="sub">아직 없습니다.</p>'}</section>`;
+    <section><h2>고친 이력</h2>${R.map(r => `<details class="rv"><summary><span><b>Rev ${r.no}</b> ${esc(r.q)}<span class="sub">${r.who ? esc(r.who) + ', ' : ''}${stamp(r.at)}</span></span></summary>${r.reply ? `<p>${esc(r.reply)}</p>` : ''}${chHtml(r.ch)}</details>`).join('') || '<p class="sub">아직 없습니다.</p>'}</section>`;
   }
 };
 const chHtml = c => `<div class="df">${c.days.map(d => `<p><b>${lab(days.find(x => x.date === d.date) || { date: d.date, dow: new Date(d.date + 'T00:00').getDay() })}</b> 이동 ${dur(d.was)} → ${dur(d.now)}</p><ul>${d.l.map(t => `<li>${esc(t)}</li>`).join('')}${d.bad.map(t => `<li class="err">${esc(t)}</li>`).join('')}</ul>`).join('')}${c.etc.length ? `<p>바뀐 탭: ${esc(c.etc.join(', '))}</p>` : ''}${c.days.length || c.etc.length ? '' : '<p>바뀌는 것이 없습니다.</p>'}</div>`;
