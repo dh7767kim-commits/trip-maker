@@ -26,7 +26,7 @@
 | Gemini | [Antigravity CLI](https://antigravity.google/docs/cli/headless/) | 무료도 되지만 한도가 있음 |
 
 1. 설치 파일을 실행합니다. "Windows의 PC 보호" 화면이 나오면 **추가 정보 → 실행**을 누릅니다. 유료 서명 인증서가 없어서 나오는 화면입니다.
-2. 앱에서 **설정 → AI**를 누르고 AI와 **내 PC의 ...로 자동 연결**을 고릅니다.
+2. 앱에서 첫 화면의 **AI 연결하기**를 누르고 Claude, ChatGPT, Gemini 중에서 고릅니다.
 3. 안내에 따라 설치와 로그인을 한 번 합니다.
 
 ## 예약하기

@@ -31,6 +31,16 @@ const AI = (() => {
   return { conf, ask, parse, join, MORE, /* 윈도우 앱에서는 연결할지 붙여 넣을지 한 번은 직접 고르게 한다 */ ready: () => { const c = conf(); return !!c.p && (!window.desktop || c.own || c.mode === 'pc'); }, label: () => { const c = conf(); return c.p ? `${PROV[c.p].n}, ${c.mode === 'pc' ? '내 PC에서 자동' : '복사·붙여넣기'}` : '고르지 않음'; } };
 })();
 
+/* 웹에서 윈도우 앱으로 안내한다. PC의 AI를 직접 부르는 일은 설치판만 할 수 있다 */
+const SETUP = 'https://github.com/dh7767kim-commits/trip-maker/releases/latest/download/trip-maker-setup.exe', WIN = /Windows/.test(navigator.userAgent) && !window.desktop;
+act.getapp = () => {
+  show(`<form method="dialog"><h2>데스크톱 앱 설치하기</h2><p>AI를 앱에 한 번 연결해 두면 질문을 복사하고 답을 붙여 넣을 필요가 없습니다.</p>
+  <ul class="aps"><li><b>ChatGPT, Gemini</b> 무료 계정도 됩니다. 한도가 적습니다.</li><li><b>Claude</b> 유료 구독이 필요합니다. 예약도 결제 직전까지 맡길 수 있습니다.</li></ul>
+  ${WIN ? `<a class="way pri" href="${SETUP}"><b>윈도우용 설치 파일 받기</b><span>약 110MB, 무료</span></a><ol class="sub aps"><li>받은 trip-maker-setup.exe를 실행합니다.</li><li>"Windows의 PC 보호" 창이 나오면 추가 정보를 누르고 실행을 누릅니다. 유료 서명이 없어 나오는 안내입니다.</li><li>앱에서 [AI 연결하기]를 누르고 쓰는 AI로 로그인합니다.</li></ol><p class="sub">웹에서 만든 여행은 저절로 옮겨지지 않습니다. 공유 링크나 여행 파일로 앱에서 여세요.</p>` : `<div class="box"><b>윈도우 PC에서만 설치할 수 있습니다</b><p class="sub">아래 주소를 윈도우 PC에서 열면 설치 파일을 받습니다. 이 기기에서는 지금처럼 복사·붙여넣기로 쓰면 됩니다.</p></div><button type="button" class="pri" id="apc">설치 주소 복사</button>`}
+  <p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">닫기</button></div></form>`, () => false);
+  if ($('apc')) $('apc').onclick = async () => { try { await navigator.clipboard.writeText(SETUP); $('apc').textContent = '복사했습니다'; } catch { $('fe').textContent = SETUP; } };
+};
+
 /* 연결 화면 */
 const aiForm = (then, link) => {
   const PC = window.desktop, c = { ...AI.conf() }; c.p ||= 'claude'; let S = null, poll = 0, step = !PC ? 'paste' : link ? 'pc' : 'pick';
@@ -38,8 +48,8 @@ const aiForm = (then, link) => {
   const draw = () => {
     const P = PROV[c.p], seg = `<div class="seg" role="group" aria-label="AI 고르기">${Object.keys(PROV).map(p => `<button type="button" data-p="${p}" aria-pressed="${p === c.p}">${PROV[p].n}</button>`).join('')}</div>`, on = m => AI.ready() && AI.conf().p === c.p && AI.conf().mode === m ? ' <span class="tag u">쓰는 중</span>' : '';
     if (step === 'pick') show(`<form method="dialog"><h2>AI를 어떻게 쓸까요?</h2>${seg}<button type="button" class="way pri" data-md="pc"><b>${P.n} 연결하기${on('pc')}</b><span>질문과 답이 저절로 오갑니다. 처음 한 번만 설치하고 로그인하면 됩니다. ${P.need}</span></button><button type="button" class="way" data-md="paste"><b>복사·붙여넣기로 쓰기${on('paste')}</b><span>설치 없이 무료 계정으로 됩니다. 앱이 만든 질문을 ${P.n} 채팅에 붙여 넣고, 받은 답을 앱에 붙여 넣습니다.</span></button><p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">취소</button></div></form>`, () => false);
-    else if (step === 'pc') show(`<form method="dialog"><h2>${P.n} 연결하기</h2><div class="box" id="pcs">${pcBox()}</div><p id="fe" class="err" role="alert"></p><div class="bar">${link === 'only' ? '' : '<button type="button" id="ways">다른 방법으로 쓰기</button>'}<button type="button" data-a="fno">취소</button><button class="pri" id="pcok" hidden>${then ? '이대로 시작' : '연결 마치기'}</button></div></form>`, async () => { S = await PC.status(c.p); if (!S.found || !S.login || S.console) { pcDraw(); return S.found ? '먼저 로그인해 주세요.' : `먼저 ${P.cli}를 설치해 주세요.`; } c.model = c.p === 'claude' ? $('pm')?.value || c.model || 'sonnet' : undefined; save('pc'); });
-    else show(`<form method="dialog"><h2>어떤 AI로 만들까요?</h2>${seg}<p>앱이 만든 질문을 ${P.n} 채팅에 보내고, 받은 답을 여기에 붙여 넣습니다. 무료 계정으로 됩니다.</p><p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">취소</button><button class="pri">${then ? '다음' : '저장'}</button></div></form>`, () => save('paste'));
+    else if (step === 'pc') show(`<form method="dialog"><h2>${link === 'only' ? P.n : 'AI'} 연결하기</h2>${link === 'only' ? '' : `${seg}<p class="sub">${P.need}</p>`}<div class="box" id="pcs">${pcBox()}</div><p id="fe" class="err" role="alert"></p><div class="bar">${link === 'only' ? '' : '<button type="button" id="ways">다른 방법으로 쓰기</button>'}<button type="button" data-a="fno">취소</button><button class="pri" id="pcok" hidden>${then ? '이대로 시작' : '연결 마치기'}</button></div></form>`, async () => { S = await PC.status(c.p); if (!S.found || !S.login || S.console) { pcDraw(); return S.found ? '먼저 로그인해 주세요.' : `먼저 ${P.cli}를 설치해 주세요.`; } c.model = c.p === 'claude' ? $('pm')?.value || c.model || 'sonnet' : undefined; save('pc'); });
+    else show(`<form method="dialog"><h2>어떤 AI로 만들까요?</h2>${seg}<p>앱이 만든 질문을 ${P.n} 채팅에 보내고, 받은 답을 여기에 붙여 넣습니다. 무료 계정으로 됩니다.</p>${WIN ? `<p class="sub">붙여 넣지 않고 자동으로 하려면 ${btn('getapp', '데스크톱 앱 설치하기', '', 'ed')}</p>` : ''}<p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">취소</button><button class="pri">${then ? '다음' : '저장'}</button></div></form>`, () => save('paste'));
     dlg.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (c.p === b.dataset.p) return; c.p = b.dataset.p; S = null; draw(); }); dlg.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { if (b.dataset.md === 'paste') { dlg.close(); return save('paste'); } step = 'pc'; draw(); }); if ($('ways')) $('ways').onclick = () => { clearInterval(poll); step = 'pick'; draw(); }; if (step === 'pc') pcWire();
   };
   /* PC 프로그램의 상태. 설치나 로그인을 기다리는 동안 3초마다 다시 본다 */

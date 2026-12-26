@@ -1,5 +1,5 @@
 /* 공통: 상태, 저장, 입력창, 암호화, 지도 자료 */
-const VER = '1.4.0'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
+const VER = '1.4.1'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
 const $ = id => document.getElementById(id), hm = Engine.hm, clone = x => JSON.parse(JSON.stringify(x));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COL = ['#3a5be0', '#c9305f', '#0a7f76', '#8b45d6', '#b4500f', '#0878a8', '#a62a9c', '#4c7d1f', '#4a5a8c', '#7a5138'], col = i => COL[i % COL.length];

@@ -58,3 +58,4 @@ body:has(#chat:not(.min)) #toast{right:auto;left:18px;translate:none;max-width:c
 .qz fieldset{border:0;padding:0;margin:0 0 10px;min-width:0;display:grid;gap:10px}.qz legend{font-weight:700;font-size:18px;padding:0;margin-bottom:8px}.qz textarea{min-height:92px}.qz .ff label{display:grid;gap:4px;align-content:start}.qz .ff input{width:100%;min-width:0}.qz .chips button{min-height:40px;padding:4px 14px;font-size:15px}.qz .kk input{height:22px;border-radius:5px}
 @media(max-width:480px){.qz .ff{gap:12px 10px}.qz .ff label{font-size:14px}}
 .qz .bar button:not(.pri){background:#1b2a30f0}
+.hero{overflow-x:clip}
