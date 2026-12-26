@@ -7,7 +7,7 @@ const PROV = {
 /* 예전 버전에서 저장한 API 키를 지운다 */
 Object.keys(PROV).forEach(p => { SS.set('key:' + p, null); LS.set('key:' + p, null); });
 const AI = (() => {
-  const conf = () => { const c = LS.get('ai') || {}, p = PROV[c.p] ? c.p : c.p ? 'claude' : undefined; return { p, mode: c.mode === 'pc' && window.desktop ? 'pc' : 'paste', model: c.mode === 'pc' ? c.model : undefined }; };
+  const conf = () => { const c = LS.get('ai') || {}, p = PROV[c.p] ? c.p : c.p ? 'claude' : undefined; return { p, own: !!c.own, mode: c.mode === 'pc' && window.desktop ? 'pc' : 'paste', model: c.mode === 'pc' ? c.model : undefined }; };
   const err = m => Object.assign(Error(m), { say: m });
   /* 윈도우 설치판: PC의 프로그램에 묻는다. 대화를 남기지 않으므로 이어 달라고 할 때는 앞의 답을 함께 보낸다 */
   const PCE = { none: n => `PC에 ${n}이(가) 없습니다. AI 연결에서 설치해 주세요.`, login: n => `${n}에 로그인되어 있지 않습니다. AI 연결에서 로그인해 주세요.`, key: n => `${n}이(가) API 요금으로 로그인되어 있습니다. AI 연결에서 계정으로 다시 로그인해 주세요.`, old: n => `${n} 버전이 맞지 않습니다. AI 연결에서 다시 설치해 주세요.`, limit: () => '사용 한도에 걸렸습니다. 한도가 풀린 뒤 이어서 하거나 채팅 복사·붙여넣기로 바꿔 보세요.', fail: n => `${n}이(가) 답하지 못했습니다. 다시 해 보세요.` };
@@ -28,31 +28,28 @@ const AI = (() => {
       all = n ? join(all, r.text) : r.text; const p = parse(all); if (p.o) return p.o; if (!p.cut || !r.text.trim()) { if (r.cut && !n && r.text.trim()) continue; break; }
     } throw err('AI의 답을 읽지 못했습니다. 다시 해 보세요.');
   };
-  return { conf, ask, parse, join, MORE, ready: () => !!conf().p, label: () => { const c = conf(); return c.p ? `${PROV[c.p].n}, ${c.mode === 'pc' ? '내 PC에서 자동' : '복사·붙여넣기'}` : '고르지 않음'; } };
+  return { conf, ask, parse, join, MORE, /* 윈도우 앱에서는 연결할지 붙여 넣을지 한 번은 직접 고르게 한다 */ ready: () => { const c = conf(); return !!c.p && (!window.desktop || c.own || c.mode === 'pc'); }, label: () => { const c = conf(); return c.p ? `${PROV[c.p].n}, ${c.mode === 'pc' ? '내 PC에서 자동' : '복사·붙여넣기'}` : '고르지 않음'; } };
 })();
 
 /* 연결 화면 */
-const aiForm = then => {
-  const PC = window.desktop, c = { ...AI.conf() }; c.p ||= 'claude'; let S = null, poll = 0;
+const aiForm = (then, link) => {
+  const PC = window.desktop, c = { ...AI.conf() }; c.p ||= 'claude'; let S = null, poll = 0, step = !PC ? 'paste' : link ? 'pc' : 'pick';
+  const save = mode => { clearInterval(poll); LS.set('ai', { p: c.p, mode, own: 1, model: mode === 'pc' ? c.model : undefined }); if (then) setTimeout(then); else { act.airef?.(); toast(mode === 'pc' ? `${PROV[c.p].n}가 연결됐습니다.` : `${PROV[c.p].n} 채팅에 복사해서 씁니다.`); } };
   const draw = () => {
-    const P = PROV[c.p];
-    show(`<form method="dialog"><h2>어떤 AI로 만들까요?</h2><div class="seg" role="group" aria-label="AI 고르기">${Object.keys(PROV).map(p => `<button type="button" data-p="${p}" aria-pressed="${p === c.p}">${PROV[p].n}</button>`).join('')}</div>
-    ${PC ? `<label class="kk"><input type="radio" name="md" value="paste" ${c.mode === 'paste' ? 'checked' : ''}><span><b>${P.n} 채팅에 복사·붙여넣기 (기본, 무료 계정 가능)</b><span class="sub">앱이 만든 질문을 ${P.n} 채팅에 보내고, 받은 답을 여기에 붙여 넣습니다.</span></span></label>
-    <label class="kk"><input type="radio" name="md" value="pc" ${c.mode === 'pc' ? 'checked' : ''}><span><b>내 PC의 ${P.cli}로 자동 연결</b><span class="sub">${P.need} 처음 한 번 설치와 로그인이 필요합니다.</span></span></label>${c.mode === 'pc' ? `<div class="box" id="pcs">${pcBox()}</div>` : ''}` : `<p>앱이 만든 질문을 ${P.n} 채팅에 보내고, 받은 답을 여기에 붙여 넣습니다. 무료 계정으로 됩니다.</p>`}
-    <p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">취소</button><button class="pri">${then ? '다음' : '저장'}</button></div></form>`, async () => {
-      if (c.mode === 'pc') { S = await PC.status(c.p); if (!S.found || !S.login || S.console) { pcDraw(); return S.found ? '먼저 로그인해 주세요.' : `먼저 ${P.cli}를 설치해 주세요.`; } c.model = c.p === 'claude' ? $('pm')?.value || c.model || 'sonnet' : undefined; clearInterval(poll); }
-      LS.set('ai', { p: c.p, mode: c.mode, model: c.mode === 'pc' ? c.model : undefined }); if (then) setTimeout(then); else act.airef?.();
-    });
-    dlg.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (c.p === b.dataset.p) return; c.p = b.dataset.p; S = null; draw(); }); dlg.querySelectorAll('[name=md]').forEach(r => r.onchange = () => { c.mode = r.value; draw(); }); if (c.mode === 'pc') pcWire();
+    const P = PROV[c.p], seg = `<div class="seg" role="group" aria-label="AI 고르기">${Object.keys(PROV).map(p => `<button type="button" data-p="${p}" aria-pressed="${p === c.p}">${PROV[p].n}</button>`).join('')}</div>`, on = m => AI.ready() && AI.conf().p === c.p && AI.conf().mode === m ? ' <span class="tag u">쓰는 중</span>' : '';
+    if (step === 'pick') show(`<form method="dialog"><h2>AI를 어떻게 쓸까요?</h2>${seg}<button type="button" class="way pri" data-md="pc"><b>${P.n} 연결하기${on('pc')}</b><span>질문과 답이 저절로 오갑니다. 처음 한 번만 설치하고 로그인하면 됩니다. ${P.need}</span></button><button type="button" class="way" data-md="paste"><b>복사·붙여넣기로 쓰기${on('paste')}</b><span>설치 없이 무료 계정으로 됩니다. 앱이 만든 질문을 ${P.n} 채팅에 붙여 넣고, 받은 답을 앱에 붙여 넣습니다.</span></button><p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">취소</button></div></form>`, () => false);
+    else if (step === 'pc') show(`<form method="dialog"><h2>${P.n} 연결하기</h2><div class="box" id="pcs">${pcBox()}</div><p id="fe" class="err" role="alert"></p><div class="bar">${link === 'only' ? '' : '<button type="button" id="ways">다른 방법으로 쓰기</button>'}<button type="button" data-a="fno">취소</button><button class="pri" id="pcok" hidden>${then ? '이대로 시작' : '연결 마치기'}</button></div></form>`, async () => { S = await PC.status(c.p); if (!S.found || !S.login || S.console) { pcDraw(); return S.found ? '먼저 로그인해 주세요.' : `먼저 ${P.cli}를 설치해 주세요.`; } c.model = c.p === 'claude' ? $('pm')?.value || c.model || 'sonnet' : undefined; save('pc'); });
+    else show(`<form method="dialog"><h2>어떤 AI로 만들까요?</h2>${seg}<p>앱이 만든 질문을 ${P.n} 채팅에 보내고, 받은 답을 여기에 붙여 넣습니다. 무료 계정으로 됩니다.</p><p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">취소</button><button class="pri">${then ? '다음' : '저장'}</button></div></form>`, () => save('paste'));
+    dlg.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (c.p === b.dataset.p) return; c.p = b.dataset.p; S = null; draw(); }); dlg.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { if (b.dataset.md === 'paste') { dlg.close(); return save('paste'); } step = 'pc'; draw(); }); if ($('ways')) $('ways').onclick = () => { clearInterval(poll); step = 'pick'; draw(); }; if (step === 'pc') pcWire();
   };
   /* PC 프로그램의 상태. 설치나 로그인을 기다리는 동안 3초마다 다시 본다 */
   const PCM = [['sonnet', 'Sonnet (추천, 한도를 적게 씀)'], ['opus', 'Opus (더 꼼꼼함, 한도를 많이 씀)'], ['haiku', 'Haiku (빠름, 정확도 낮음)']];
   const pcBox = () => { const P = PROV[c.p]; return !S ? `<p>${P.cli}를 확인하는 중입니다.</p>` : !S.found ? `<b>1. ${P.cli} 설치</b><p class="sub">버튼을 누르면 검은 창이 열리고 ${P.by}의 공식 설치 프로그램이 실행됩니다. 끝나면 이 화면이 저절로 바뀝니다.</p><button type="button" class="pri" id="pci">설치하기</button>` : !S.login ? `<b>2. ${P.acc}으로 로그인</b><p class="sub">버튼을 누르면 브라우저에 로그인 화면이 열립니다. 승인한 뒤 돌아오면 이 화면이 저절로 바뀝니다. 창에서 코드를 물으면 브라우저에 나온 코드를 붙여 넣으세요.</p><button type="button" class="pri" id="pcl">로그인하기</button>` : S.console ? `<p class="err">계정이 아니라 API 요금으로 로그인되어 있습니다. 추가 요금이 들 수 있어 연결하지 않았습니다.</p><button type="button" class="pri" id="pcl">${P.acc}으로 로그인</button>` : `<p class="ok">연결됐습니다.${S.plan ? ' 플랜: ' + esc(S.plan) : ''}</p>${c.p === 'claude' ? `<label>모델<select id="pm">${PCM.map(([v, t]) => `<option value="${v}" ${v === c.model ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}`; };
-  const pcDraw = () => { const b = $('pcs'); if (!b) return; if ($('pm')) c.model = $('pm').value; b.innerHTML = pcBox(); const go = (id, f, m) => { if ($(id)) $(id).onclick = async () => { $('fe').textContent = await f(c.p) ? '' : m; }; }; go('pci', PC.install, '설치 창을 열지 못했습니다.'); go('pcl', PC.login, '로그인 창을 열지 못했습니다.'); };
+  const pcDraw = () => { const b = $('pcs'); if (!b) return; if ($('pm')) c.model = $('pm').value; b.innerHTML = pcBox(); $('pcok').hidden = !(S?.found && S.login && !S.console); const go = (id, f, m) => { if ($(id)) $(id).onclick = async () => { $('fe').textContent = await f(c.p) ? '' : m; }; }; go('pci', PC.install, '설치 창을 열지 못했습니다.'); go('pcl', PC.login, '로그인 창을 열지 못했습니다.'); };
   const pcWire = () => { clearInterval(poll); let busy = false; const p = c.p, see = async () => { if (!$('pcs') || !dlg.open || c.p !== p) return clearInterval(my); if (busy || S?.login && !S.console) return; busy = true; const o = JSON.stringify(S); let n = S; try { n = await PC.status(p); } catch { } busy = false; if (c.p !== p) return; S = n; if (JSON.stringify(S) !== o) pcDraw(); }; pcDraw(); const my = poll = setInterval(see, 3000); see(); };
   draw();
 };
-act.aiset = () => aiForm(); act.airef = () => { if (D && !$('app').hidden && page === 'ai') paint(true); };
+act.aiset = () => aiForm(); act.link = () => aiForm(undefined, true); const linked = () => !window.desktop || AI.conf().mode === 'pc'; act.airef = () => { if (!$('home').hidden) home(); if (D && !$('app').hidden && page === 'ai') paint(true); };
 
 /* 질문을 보내고 답(JSON)을 받아 온다. ok(o)가 문자열을 돌려주면 그 까닭을 보여 준다 */
 /* o: {step 진행 표시, intro 안내, search 웹 검색 기본값, auto 묻지 않고 시작, est 묻는 횟수}. prompt가 여럿이면 자동 연결은 함께 보낸다 */
