@@ -14,15 +14,25 @@ const Look = (() => {
   const keyOf = s => [norm(s.ja || s.n), (+s.la).toFixed(3), (+s.lo).toFixed(3)].join('|'), got = s => { const c = LS.get('pho', {})[keyOf(s)]; return c && Date.now() - c.at < (c.L.length ? 30 : 3) * 864e5 ? c : null; };
   const put = O => { const C = LS.get('pho', {}); Object.assign(C, O); const k = Object.keys(C); if (k.length > 300) k.sort((a, b) => C[a].at - C[b].at).slice(0, 100).forEach(x => delete C[x]); LS.set('pho', C); };
   const file = t => String(t || '').replace(/^[^:]*:/, '').replace(/_/g, ' '), bare = s => String(s || '').replace(/\s*[(（].*?[)）]/g, '').replace(/\s*(산책|구경|관람|방문|체험|야경|점심|저녁|아침|둘러보기|전망)$/, '').replace(/[|#<>[\]{}]/g, '').trim();
-  /* 이름으로 문서를 바로 찾는다(요약 주소는 저장된 답을 주어 거의 막히지 않는다). 좌표가 3km 안이거나, 좌표가 없으면 현지 이름이 똑같을 때만 믿는다 */
-  const one = async (s, l, t) => {
-    const ask = () => { if (Date.now() < rest) throw Error('쉬는 중'); return fetch(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`); }; let r = await ask(); if (r.status === 429) { await wait(Math.min(20, +r.headers.get('retry-after') || 5) * 1000 + 300); r = await ask(); if (r.status === 429) rest = Date.now() + 6e4; } if (r.status === 404) return null; if (!r.ok) throw Error(r.status); const o = await r.json(), c = o.coordinates, g = o.originalimage || {}, m = String(g.source || '').split('?')[0].match(/^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?(\w\/\w\w)\/([^/]+)/);
-    if (!m || o.type !== 'standard' || !/\.(jpe?g|png|webp)$/i.test(m[2]) || g.width < 500 || !(c ? Engine.km(s, { la: c.lat, lo: c.lon }) < 3 : t.length > 2 && o.title === s.ja)) return null;
+  /* 문서의 대표 사진. 좌표가 3km 안이거나, 좌표가 없으면 현지 이름이 똑같을 때만 믿는다 */
+  const lead = (s, t, g, c, title) => {
+    const m = String(g?.source || '').split('?')[0].match(/^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?(\w\/\w\w)\/([^/]+)/);
+    if (!m || !/\.(jpe?g|png|webp)$/i.test(m[2]) || g.width < 500 || !(c ? Engine.km(s, { la: c.lat, lo: c.lon }) < 3 : t.length > 2 && title === s.ja)) return null;
     const f = decodeURIComponent(m[2]), W = g.width > 960 ? 960 : 500; return { u: g.width > W ? `https://thumb.wikimedia.org/wikipedia/commons/thumb/${m[1]}/${m[2]}/${W}px-${m[2]}` : `https://upload.wikimedia.org/wikipedia/commons/${m[1]}/${m[2]}`, w: g.width, h: g.height, f, by: '', lic: '', pg: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(f) };
   };
+  const one = async (s, l, t) => {
+    const ask = () => { if (Date.now() < rest) throw Error('쉬는 중'); return fetch(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`); }; let r = await ask(); if (r.status === 429) { await wait(Math.min(20, +r.headers.get('retry-after') || 5) * 1000 + 300); r = await ask(); if (r.status === 429) rest = Date.now() + 6e4; }
+    if (r.status === 404) return null; if (!r.ok) throw Error(r.status); const o = await r.json(); return o.type === 'standard' ? lead(s, t, o.originalimage, o.coordinates, o.title) : null;
+  };
+  /* 여러 곳을 말별로 묶어 한 번에 묻는다(40곳에 요청 하나). 그것이 막히면 앞의 몇 곳만 요약 주소로 하나씩 묻는다 */
   const direct = async S => {
-    const F = new Map(), Q = [...S]; let bad = 0;
-    const work = async () => { for (let s; s = Q.shift();) for (const [l, t] of [[lang(s.ja || ''), s.ja], [lang(s.ja || ''), bare(s.ja)], ['ko', bare(s.n)]].filter(([l, t], i, A) => String(t || '').length > 1 && A.findIndex(x => x[0] === l && x[1] === t) === i)) { try { const x = await one(s, l, t); if (x) { F.set(s, x); break; } } catch (e) { bad++; console.warn('photo', l, e.message); } } }; await Promise.all([work(), work(), work()]);
+    const F = new Map(), try3 = s => [[lang(s.ja || ''), s.ja], [lang(s.ja || ''), bare(s.ja)], ['ko', bare(s.n)]].filter(([, t]) => String(t || '').length > 1 && !/[|#<>[\]{}]/.test(t)), Q = {}; let bad = 0;
+    S.forEach(s => try3(s).forEach(([l, t]) => { const M = Q[l] ||= new Map(); M.has(t) ? M.get(t).push(s) : M.set(t, [s]); }));
+    for (const l of Object.keys(Q).sort((a, b) => (a === 'ko') - (b === 'ko'))) { const T = [...Q[l].keys()].filter(t => Q[l].get(t).some(s => !F.has(s))); for (let i = 0; i < T.length; i += 40) try {
+      const q = await get(l + '.wikipedia.org', { titles: T.slice(i, i + 40).join('|'), redirects: 1, prop: 'pageimages|coordinates', piprop: 'original', pilimit: 50, colimit: 50 }), go = new Map([...(q.normalized || []), ...(q.redirects || [])].map(x => [x.from, x.to])), P = new Map((q.pages || []).map(p => [p.title, p]));
+      T.slice(i, i + 40).forEach(t => { let n = t; for (let k = 0; k < 3 && go.has(n); k++) n = go.get(n); const p = P.get(n); if (p?.original) Q[l].get(t).forEach(s => { const x = !F.has(s) && lead(s, t, p.original, p.coordinates?.[0], p.title); if (x) F.set(s, x); }); });
+    } catch (e) { bad++; console.warn('photo', l, e.message); } }
+    if (bad) for (const s of S.filter(s => !F.has(s)).slice(0, 6)) { const [l, t] = try3(s)[0] || []; if (!t) continue; try { const x = await one(s, l, t); if (x) F.set(s, x); } catch { break; } }
     await credit([...F.values()]); return { F, bad };
   };
   /* 찍은 사람과 이용 조건을 채운다. 못 받으면 원본 페이지로 가는 링크만 보여 준다 */
@@ -47,7 +57,7 @@ const Look = (() => {
     const s = now, my = ++turn, m = $('lk-m'); if (!s || !m) return; document.querySelectorAll('#card [data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === tab)); const cap = t => { if ($('lk-c')) $('lk-c').innerHTML = t; };
     if (!navigator.onLine) { m.innerHTML = '<p class="nil">인터넷에 연결되면 사진과 지도가 나옵니다.</p>'; return cap(''); }
     if (tab === 'map') { m.innerHTML = frame(mapU(s)); return cap(`평점과 후기는 구글 지도 화면입니다. ${ext(gmap(s), '크게 보기')}`); } if (tab === 'road') { m.innerHTML = frame(roadU(s)); return cap(`이 위치에서 가장 가까운 로드뷰입니다. ${ext(roadL(s), '크게 보기')}`); }
-    m.innerHTML = '<div class="shim"></div>'; cap('사진을 찾는 중입니다.'); const quick = got(s)?.L; let L = quick?.length ? quick : await find(s).catch(() => null); if (my !== turn || !$('lk-m')) return;
+    m.innerHTML = '<div class="shim"></div>'; cap('사진을 찾는 중입니다.'); const quick = got(s)?.L; let L = quick?.length ? quick : await Promise.race([find(s).catch(() => null), wait(7000).then(() => null)]); if (my !== turn || !$('lk-m')) return;
     if (!L?.length) { m.innerHTML = frame(mapU(s)); return cap(`${L ? '공개된 사진이 없어' : '사진을 불러오지 못해'} 구글 지도를 보여 드립니다. ${ext(gmap(s), '크게 보기')}`); }
     m.innerHTML = L.map((p, i) => `<img src="${esc(p.u)}" alt="${esc(s.n)}" class="${i ? '' : 'on'}" referrerpolicy="no-referrer">`).join(''); let i = 0; const put = () => cap(who(L[i]) + (L[i].lic ? ', 위키미디어 공용' : '')); put();
     const I = [...m.children]; I.forEach((e, n) => e.onerror = () => { if (e.src.includes('//thumb.')) return void (e.src = e.src.replace('//thumb.', '//upload.')); e.dataset.bad = 1; if (n === i) step(); }); const step = () => { if (my !== turn) return; const g = I.map((_, n) => (i + 1 + n) % I.length).find(n => !I[n].dataset.bad); if (g === undefined) { m.innerHTML = '<p class="nil">사진을 불러오지 못했습니다.</p>'; return; } I[i].classList.remove('on'); i = g; I[i].classList.add('on'); put(); };
