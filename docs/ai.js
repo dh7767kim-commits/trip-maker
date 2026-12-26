@@ -92,16 +92,22 @@ dlg.addEventListener('cancel', e => { if ($('gob')?.disabled || $('ans')?.value)
 
 /* ---------- 질문과 답의 형식 ---------- */
 const FMT = `장소 하나의 형식:
-{"n":"한국어 이름","local":"현지 언어 공식 이름","la":위도,"lo":경도,"kind":"food|sight|culture|act|shop|stay|move","min":머무는 분,"at":"HH:MM 이 시각 이후 시작(예약·공연처럼 정해진 때만)","open":"HH:MM","close":"HH:MM","off":[쉬는 요일 0=일~6=토],"cost":일행 전체 비용(현지 통화 숫자),"booking":"예약필요|예약권장|확인필요 중 하나이거나 빈 문자열","menu":"식당이면 대표 메뉴","note":"왜 가는지, 알아 둘 점 한 문장","must":꼭 가고 싶다고 한 곳이면 true,"via":"앞 장소에서 오는 수단 walk|car|taxi|transit|train|bus|ferry|flight","tmin":그 이동에 걸리는 분,"line":"대중교통이면 노선 번호, 타는 곳과 내리는 곳, 배차간격","out":야외에서 보내는 곳이면 true,"url":"영업시간을 확인한 페이지","alts":[다른 선택지 {"n":"","local":"","la":0,"lo":0,"cost":0,"open":"","close":"","note":"어떤 점이 다른지","in":실내면 true}]}
+{"n":"한국어 이름","local":"현지 언어 공식 이름","la":위도,"lo":경도,"kind":"food|sight|culture|act|shop|stay|move","min":머무는 분,"at":"HH:MM 이 시각 이후 시작(예약·공연처럼 정해진 때만)","open":"HH:MM","close":"HH:MM","off":[쉬는 요일 0=일~6=토],"cost":일행 전체 비용(현지 통화 숫자),"booking":"예약필요|예약권장|확인필요 중 하나이거나 빈 문자열","menu":"식당이면 대표 메뉴와 가격","dish":"식당이면 음식 종류 한 단어(우동, 초밥, 국밥, 카페 등)","rv":[식당이면 직접 열어 본 후기 페이지 {"t":"tabelog|kakao","s":점수,"n":리뷰 수,"url":"그 식당의 페이지 주소"}],"say":"식당이면 최근 후기에서 여러 번 나온 좋은 점과 아쉬운 점 한 문장","note":"왜 가는지, 알아 둘 점 한 문장","must":꼭 가고 싶다고 한 곳이면 true,"via":"앞 장소에서 오는 수단 walk|car|taxi|transit|train|bus|ferry|flight","tmin":그 이동에 걸리는 분,"line":"대중교통이면 노선 번호, 타는 곳과 내리는 곳, 배차간격","out":야외에서 보내는 곳이면 true,"url":"영업시간을 확인한 페이지","alts":[다른 선택지 {"n":"","local":"","la":0,"lo":0,"cost":0,"open":"","close":"","note":"어떤 점이 다른지","in":실내면 true}]}
 - alts는 식당마다 2곳, 관광·체험·쇼핑마다 1곳을 근처에서 고른다. 관람 시간과 분위기가 비슷해 서로 바꿔 넣을 수 있어야 한다. 야외 장소의 alts에는 비가 올 때 갈 실내 장소를 한 곳 넣는다.
+- 식당의 alts에도 "menu","dish","rv","say"를 적고, 두 곳은 서로 다른 음식으로 고른다.
 - 하루 종일 열려 있는 곳은 "open":"00:00","close":"24:00"으로 적는다. 야외는 해가 지기 전에 끝낸다.
 - {"kind":"stay","which":"in","min":30,"note":"체크인","via":"","tmin":0,"line":""}은 그날 밤 잘 숙소, "which":"out"은 전날 잔 숙소에 들르는 시간이다. 짐을 맡기거나 찾거나 쉴 때만 쓴다.
 - 기차역, 버스터미널, 공항, 항구처럼 갈아타는 곳은 "kind":"move"로 적는다. 도시 사이를 옮길 때는 출발역과 도착역을 각각 넣고, 도착역의 via와 tmin에 실제 소요 시간을 적는다.
 - 차로 다니면 via와 tmin은 비워 둔다(앱이 도로 거리로 계산한다). 기차·버스·배·비행기 구간만 적는다.`;
+const EAT = `- 식당은 후기와 메뉴를 함께 보고 고른다. 일본은 타베로그(tabelog.com)와 구글 리뷰, 한국은 카카오맵과 구글 리뷰, 그 밖의 나라는 구글 리뷰와 현지에서 많이 쓰는 후기 사이트를 본다. 점수만 보지 말고 리뷰 수, 최근 1년 후기, 되풀이되는 불만(줄, 불친절, 가격, 위생)을 함께 본다. 타베로그는 3.5 안팎이면 높은 점수다.
+- 네이버 블로그와 네이버 플레이스, 인스타그램은 광고와 협찬이 많으니 맛집을 고르는 근거로 쓰지 않는다. 메뉴와 영업시간을 확인할 때만 쓴다.
+- 같은 날 점심과 저녁은 다른 음식으로 고르고, 전날 저녁과 다음 날 점심도 겹치지 않게 한다(점심이 우동이면 저녁은 면이 아닌 것). 여행 전체로도 그 지역 대표 음식, 고기, 해산물, 밥, 면을 고르게 섞는다. 조건에서 한 음식을 여러 번 먹고 싶다고 했거나 꼭 가고 싶은 식당이면 그대로 둔다.
+- 후기 페이지를 열지 못했으면 rv를 비우고 점수와 리뷰 수를 짐작해 적지 않는다.`;
 const RULE = `지킬 것:
 - 실제로 있고 지금 영업하는 곳만 쓴다. 확실하지 않으면 빼거나 "booking":"확인필요"로 표시하고 note에 무엇이 불확실한지 적는다. 지어내지 않는다.
 - 위도와 경도는 그 장소의 실제 위치를 소수점 4자리 이상으로 적는다.
 - 하루 동선은 가까운 곳끼리 묶고, 이동시간과 여는 시각, 쉬는 요일을 지킨다. 그날 마지막에 숙소로 돌아가는 시간까지 더해 end 안에 끝낸다. 점심과 저녁은 매일 구체적인 식당으로 넣고 "at"에 먹을 시각을 적는다(점심 11:30~14:00, 저녁 17:00~20:30).
+${EAT}
 - "via"는 모든 장소에 적는다. 렌터카로 움직이는 구간은 "car"로 적고, 렌터카를 받는 곳과 돌려주는 곳의 이름에 "렌터카 인수", "렌터카 반납"을 넣는다.
 - 숙소는 {"kind":"stay"}로만 적고 이름을 붙인 장소로 만들지 않는다.
 - 버스, 지하철, 기차, 배로 가면 "line"에 실제 노선 번호와 타고 내릴 곳을 적는다. "버스 이용"처럼 쓰지 않는다.
@@ -163,7 +169,7 @@ ${hopRule(trav)}- 오늘은 ${TODAY()}이다. 큰 틀의 다른 날에 있는 �
 - 핵심 장소가 그날 닫으면 빼고 가까운 다른 곳으로 바꾼다.`;
 /* only: 이 날짜들만 보낸다 */
 const editPrompt = (T, q, only) => {
-  const v = simOf(T), C = (s, r) => ({ id: s.id, n: s.n, kind: s.k, la: s.la, lo: s.lo, from: hm(r.st), to: hm(r.en), min: s.d, ...(s.at ? { at: hm(s.at) } : {}), ...(s.open != null ? { open: hm(s.open), close: hm(s.close ?? 1440) } : {}), ...(s.off?.length ? { off: s.off } : {}), ...(s.must ? { must: true } : {}), ...(s.st ? { booking: s.st } : {}) });
+  const v = simOf(T), C = (s, r) => ({ id: s.id, n: s.n, kind: s.k, la: s.la, lo: s.lo, from: hm(r.st), to: hm(r.en), min: s.d, ...(s.at ? { at: hm(s.at) } : {}), ...(s.open != null ? { open: hm(s.open), close: hm(s.close ?? 1440) } : {}), ...(s.off?.length ? { off: s.off } : {}), ...(s.k === 'food' ? { dish: s.dish, menu: s.menu } : {}), ...(s.must ? { must: true } : {}), ...(s.st ? { booking: s.st } : {}) });
   return `아래는 지금 여행 일정이야. 요청에 맞게 고칠 내용을 만들어 줘.
 
 [요청]
@@ -189,6 +195,27 @@ ${FMT}
 ${RULE}`;
 };
 
+/* ---------- 식당: 음식 종류와 후기 점수 ---------- */
+const Eat = (() => {
+  const SITE = { tabelog: ['타베로그', /(^|\.)tabelog\.com$/], kakao: ['카카오맵', /(^|\.)kakao\.com$/] };
+  const KINDS = [['우동', /우동|うどん|udon/i], ['라멘', /라멘|라면|ラーメン|拉麺|ramen/i], ['야키소바', /야키소바|焼きそば/], ['소바', /소바|메밀|そば|蕎麦/], ['초밥', /초밥|스시|寿司|鮨|すし|sushi/i], ['카레', /카레|カレー|curry/i], ['돈가스', /돈[가까]스|돈카츠|とんかつ/], ['오코노미야키', /오코노미야키|お好み焼/], ['고기구이', /야키니쿠|焼肉|삼겹|고기 ?구이|갈비구이/], ['장어', /장어|うなぎ|鰻/], ['국밥', /국밥/], ['냉면', /냉면|밀면/], ['칼국수', /칼국수/], ['피자', /피자|pizza/i], ['파스타', /파스타|pasta/i], ['햄버거', /버거|burger/i], ['쌀국수', /쌀국수|\bpho\b/i], ['딤섬', /딤섬/]];
+  const host = u => { try { return new URL(u).hostname; } catch { return ''; } };
+  /* 점수는 그 사이트의 주소가 있을 때만 받는다. 구글 점수는 받지 않고 지도 화면으로 보여 준다 */
+  const read = o => {
+    const r = {}, d = Trav.S(o?.dish, 20), y = Trav.S(o?.say, 200), m = Trav.S(o?.menu, 120), rv = (Array.isArray(o?.rv) ? o.rv : []).map(x => { const u = Trav.url(x?.url || x?.u), t = SITE[x?.t] ? x.t : ''; if (!t || !SITE[t][1].test(host(u))) return null; const s = +x.s, n = Math.round(+String(x.n ?? '').replace(/,/g, '')); return s >= 1 && s <= 5 ? { t, u, s: Math.round(s * 100) / 100, ...(n > 0 && n < 1e7 ? { n } : {}) } : null; }).filter((x, i, A) => x && A.findIndex(z => z?.t === x.t) === i);
+    if (d) r.dish = d; if (y) r.say = y; if (m) r.menu = m; if (rv.length) r.rv = rv; return r;
+  };
+  const put = (s, o) => { const r = read(o); ['dish', 'say', 'rv', 'menu'].forEach(k => { if (r[k]) s[k] = r[k]; }); return s; }, clean = s => { const r = read(s); ['dish', 'say', 'rv'].forEach(k => r[k] ? s[k] = r[k] : delete s[k]); return s; };
+  const snack = s => /카페|커피|디저트|빵|베이커리|케이크|간식|아이스크림|찻집|술집|주점|^바$/.test(s.dish || '') || s.d < 30;
+  const kind = s => { const f = t => KINDS.find(k => k[1].test(t))?.[0]; return s.dish ? f(s.dish) || s.dish.replace(/\s/g, '') : f(`${s.n} ${s.ja || ''}`) || ''; };
+  const short = s => (s.rv || []).map(x => `${SITE[x.t][0]} ${x.s}${x.n ? ` (리뷰 ${x.n.toLocaleString()})` : ''}`).join(', ');
+  const find = s => { const q = encodeURIComponent(s.ja || s.n), c = D.cur.code, has = t => (s.rv || []).some(x => x.t === t); return [c === 'JPY' && !has('tabelog') && ext('https://www.google.com/search?q=' + encodeURIComponent('site:tabelog.com ' + (s.ja || s.n)), '타베로그에서 찾기'), c === 'KRW' && !has('kakao') && ext('https://map.kakao.com/link/search/' + q, '카카오맵에서 찾기'), ext(gmap(s), '구글 리뷰')].filter(Boolean).join(' · '); };
+  const html = s => `<div class="ev">${s.dish ? `<span class="tag u">${esc(s.dish)}</span> ` : ''}${(s.rv || []).map(x => ext(x.u, `${SITE[x.t][0]} <b>${x.s}</b>${x.n ? ` (리뷰 ${x.n.toLocaleString()})` : ''}`)).join(' · ')}${s.say ? `<p>후기: ${esc(s.say)}</p>` : ''}<p class="sub">${find(s)}</p></div>`;
+  /* 같은 날, 또는 바로 앞 끼니와 같은 음식 */
+  const twice = T => { const L = [], want = JSON.stringify([T.req?.food, T.req?.must, T.req?.focus, T.req?.mood]); let p = null; T.plan.forEach((P, i) => { const day = []; P.filter(s => s.k === 'food' && !s.slot && !snack(s)).forEach(s => { const k = kind(s), a = k && day.find(x => x.k === k), b = k && !a && p?.k === k && p.i === i - 1 && p; if (a || b) L.push({ i, s, m: a ? `같은 날 ${a.s.n}에서도 ${k}입니다. 다른 음식으로 바꾸세요` : `바로 앞 끼니(${b.s.n})도 ${k}입니다`, soft: b || want.includes(k) || s.must || a.s.must || s.st === '예약완료' ? 1 : 0 }); p = { s, k, i }; day.push(p); }); }); return L; };
+  return { put, clean, read, short, html, twice, kind, snack };
+})();
+
 /* ---------- 답을 검사해서 앱의 형태로 바꾸기 ---------- */
 const Fit = (() => {
   const str = (v, n = 300) => typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n) : '', num = (v, a, b, d = 0) => { v = typeof v === 'string' ? parseFloat(v.replace(/[^\d.\-]/g, '')) : v; return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }, arr = v => Array.isArray(v) ? v.filter(x => x != null) : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -197,15 +224,15 @@ const Fit = (() => {
   const stop = (o, skip, base) => {
     o = obj(o); if (o.kind === 'stay' || o.slot) { const at = mins(o.at), x = str(o.n, 80) + ' ' + str(o.note); o.which ||= /체크 ?아웃|퇴실|찾/.test(x) ? 'out' : /체크 ?인|맡기/.test(x) ? 'in' : ''; return { id: base?.id || uid('s'), slot: 1, k: 'stay', d: num(o.min, 5, 720, 30), ...(at ? { at } : {}), ...(o.which === 'out' || o.which === 'in' ? { w: o.which } : {}), ...(VIA.includes(o.via) ? { via: o.via } : {}), ...(num(o.tmin, 0, 2000) ? { tm: Math.round(num(o.tmin, 0, 2000)) } : {}), ...(o.line ? { line: str(o.line, 200) } : {}), note: str(o.note) || str(o.n, 80) }; }
     const p = pos(o) || base && { la: base.la, lo: base.lo }, n = str(o.n || o.name, 80) || base?.n; if (!n) return null; if (!p) { skip.push(`위치가 없어 뺐습니다: ${n}`); return null; }
-    const s = { ...(base || { id: uid('s'), ja: '', note: '', cost: 0 }), n, ...p }; if (base && (base.la !== p.la || base.lo !== p.lo)) delete s.ok; if (base && (base.la !== p.la || base.lo !== p.lo || base.n !== n)) { delete s.pf; delete s.shut; } if (o.local !== undefined) s.ja = str(o.local, 80); if (o.kind !== undefined || !s.k) s.k = KI.includes(o.kind) ? o.kind : 'sight'; if (o.min !== undefined || s.d == null) s.d = Math.round(num(o.min, s.k === 'move' ? 0 : 5, 900, s.k === 'move' ? 5 : 60));
+    const s = { ...(base || { id: uid('s'), ja: '', note: '', cost: 0 }), n, ...p }; if (base && (base.la !== p.la || base.lo !== p.lo)) delete s.ok; if (base && (base.la !== p.la || base.lo !== p.lo || base.n !== n)) { delete s.pf; delete s.shut; delete s.dish; delete s.rv; delete s.say; if (o.menu === undefined) delete s.menu; } if (o.local !== undefined) s.ja = str(o.local, 80); if (o.kind !== undefined || !s.k) s.k = KI.includes(o.kind) ? o.kind : 'sight'; if (o.min !== undefined || s.d == null) s.d = Math.round(num(o.min, s.k === 'move' ? 0 : 5, 900, s.k === 'move' ? 5 : 60));
     ['at', 'open', 'close'].forEach(k => { if (o[k] === undefined) return; const t = mins(o[k]); t == null ? delete s[k] : s[k] = t; }); if (s.open != null && s.close != null) { if (s.close <= s.open) s.close += 1440; if (s.close - s.open >= 1430) { delete s.open; delete s.close; s.all = 1; } } if (s.close === 0) delete s.close;
     if (o.off !== undefined) s.off = offs(o.off); if (o.cost !== undefined) s.cost = num(o.cost, 0, 1e10); if (o.booking !== undefined) s.st = ST.includes(o.booking) ? o.booking : ''; if (o.menu !== undefined) s.menu = str(o.menu, 120); if (o.note !== undefined) s.note = str(o.note); if (o.must) s.must = 1;
-    if (o.via !== undefined) VIA.includes(o.via) ? s.via = o.via : delete s.via; if (o.tmin !== undefined) { const t = Math.round(num(o.tmin, 0, 2000)); t ? s.tm = t : delete s.tm; } if (o.line !== undefined) s.line = str(o.line, 200); if (o.url !== undefined) s.url = Trav.url(o.url); if (o.out !== undefined) o.out ? s.out = 1 : delete s.out; if (o.alts !== undefined) s.alts = arr(o.alts).slice(0, 4).map(x => alt(x)).filter(Boolean); return s;
+    if (o.via !== undefined) VIA.includes(o.via) ? s.via = o.via : delete s.via; if (o.tmin !== undefined) { const t = Math.round(num(o.tmin, 0, 2000)); t ? s.tm = t : delete s.tm; } if (o.line !== undefined) s.line = str(o.line, 200); if (o.url !== undefined) s.url = Trav.url(o.url); if (o.out !== undefined) o.out ? s.out = 1 : delete s.out; if (o.alts !== undefined) s.alts = arr(o.alts).slice(0, 4).map(x => alt(x)).filter(Boolean); if (s.k === 'food') Eat.put(s, o); return s;
   };
   /* 검증에서 확인한 영업시간만 바꾼다 */
   const hours = (s, o) => { const t = { la: s.la, lo: s.lo, n: s.n }; if (mins(o.open) != null && mins(o.close) != null) Object.assign(t, { open: o.open, close: o.close }); if (Array.isArray(o.off)) t.off = o.off; const x = stop(t, [], { ...s, ...(t.open ? { all: undefined } : {}) }); ['open', 'close', 'off', 'all'].forEach(k => x[k] === undefined ? delete s[k] : s[k] = x[k]); };
   const offs = v => arr(v).map(x => typeof x === 'string' && WK.includes(x[0]) ? WK.indexOf(x[0]) : +x).filter(x => x >= 0 && x < 7);
-  const alt = o => { o = obj(o); const p = pos(o), n = str(o.n, 80); if (!p || !n) return null; const a = mins(o.open); let b = mins(o.close); if (a != null && b != null && b <= a) b += 1440; return { id: /^[\w-]{3,40}$/.test(o.id || '') ? o.id : uid('s'), n, ja: str(o.local ?? o.ja, 80), ...p, cost: num(o.cost, 0, 1e10), note: str(o.note), url: Trav.url(o.url), ...(o.in ? { in: 1 } : {}), ...(a != null ? { open: a, close: b ?? 1440 } : {}), ...(arr(o.off).length ? { off: offs(o.off) } : {}) }; };
+  const alt = o => { o = obj(o); const p = pos(o), n = str(o.n, 80); if (!p || !n) return null; const a = mins(o.open); let b = mins(o.close); if (a != null && b != null && b <= a) b += 1440; return { id: /^[\w-]{3,40}$/.test(o.id || '') ? o.id : uid('s'), n, ja: str(o.local ?? o.ja, 80), ...p, cost: num(o.cost, 0, 1e10), note: str(o.note), url: Trav.url(o.url), ...Eat.read(o), ...(o.in ? { in: 1 } : {}), ...(a != null ? { open: a, close: b ?? 1440 } : {}), ...(arr(o.off).length ? { off: offs(o.off) } : {}) }; };
   const opt = (o, skip) => { o = obj(o); const p = pos(o), n = str(o.n || o.name, 80); if (!n) return null; if (!p) { skip.push(`위치가 없어 뺐습니다: ${n}`); return null; } return { id: uid('h'), n, ja: str(o.local, 80), ...p, cost: num(o.cost, 0, 1e10), note: str(o.note), url: Trav.url(o.url) }; };
   const item = (o, k) => { o = typeof o === 'string' ? { n: o } : obj(o); const n = str(o.n || o.name, 120); return n ? { id: uid(k), n, note: str(o.note), done: 0 } : null; };
   /* 앞 장소를 적어 두어, 순서가 바뀌면 AI가 준 이동시간 대신 거리로 다시 어림한다 */
@@ -237,7 +264,7 @@ const Fit = (() => {
     const has = new Set(T.plan.flat().map(s => s.id)); T0.plan.flat().filter(s => s.must && !has.has(s.id)).forEach(s => skip.push(`꼭 가고 싶다고 한 곳이 빠집니다: ${s.n}`)); tie(T, hit); return { T, skip, ch: changes(T0, T), reply: str(J.reply, 1000) };
   };
   /* 파일에서 불러온 여행도 같은 검사를 거친다 */
-  const load = T => { T = obj(T); if (!T.id || !Array.isArray(T.days) || !Array.isArray(T.plan) || T.days.length !== T.plan.length || !T.days.length || !pos(obj(T.arr)) || !pos(obj(T.dep))) return null; T = clone(T); T.id = str(T.id, 40).replace(/[^\w-]/g, '') || uid('t'); ['stays', 'costs', 'book', 'shop', 'wish', 'pack', 'tips', 'exp', 'rev', 'people'].forEach(k => T[k] = arr(T[k])); if (T.days.some(d => !/^\d{4}-\d\d-\d\d$/.test(d.date)) || T.stays.some(s => !arr(s.opts).length) || !T.people.length || !(obj(T.cur).krw > 0)) return null; if (T.plan.flat().some(s => !s.slot && !pos(s))) return null; [...T.plan.flat(), ...T.wish].forEach(s => { if (s.url) s.url = Trav.url(s.url); if (s.pf) { s.pf = Proof.load(s.pf); if (!s.pf) delete s.pf; } if (s.shut) s.shut = arr(s.shut).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)); if (s.alts) s.alts = arr(s.alts).map(x => ({ ...alt({ ...x, open: undefined, close: undefined }), ...(Number.isFinite(x?.open) ? { open: x.open, close: +x.close || 1440 } : {}) })).filter(x => x.id); }); T.stays.forEach(s => s.opts.forEach(o => { if (o.url) o.url = Trav.url(o.url); })); Trav.T(T, T.days[0].date, T.days.at(-1).date); if (T.bk) T.bk = Book.load(T.bk); T.roads = obj(T.roads); T.land = arr(T.land); T.cur.krw = +T.cur.krw; T.budget = num(T.budget, 0, 1e9); T.stays.forEach(s => s.nights = Math.round(num(s.nights, 1, 60, 1))); T.days.forEach(d => { d.start = num(d.start, 0, 2880, 540); d.end = num(d.end, 0, 4320, 1290); d.dow = new Date(d.date + 'T00:00Z').getUTCDay(); }); return T; };
+  const load = T => { T = obj(T); if (!T.id || !Array.isArray(T.days) || !Array.isArray(T.plan) || T.days.length !== T.plan.length || !T.days.length || !pos(obj(T.arr)) || !pos(obj(T.dep))) return null; T = clone(T); T.id = str(T.id, 40).replace(/[^\w-]/g, '') || uid('t'); ['stays', 'costs', 'book', 'shop', 'wish', 'pack', 'tips', 'exp', 'rev', 'people'].forEach(k => T[k] = arr(T[k])); if (T.days.some(d => !/^\d{4}-\d\d-\d\d$/.test(d.date)) || T.stays.some(s => !arr(s.opts).length) || !T.people.length || !(obj(T.cur).krw > 0)) return null; if (T.plan.flat().some(s => !s.slot && !pos(s))) return null; [...T.plan.flat(), ...T.wish].forEach(s => { if (s.url) s.url = Trav.url(s.url); if (s.pf) { s.pf = Proof.load(s.pf); if (!s.pf) delete s.pf; } Eat.clean(s); if (s.shut) s.shut = arr(s.shut).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)); if (s.alts) s.alts = arr(s.alts).map(x => ({ ...alt({ ...x, open: undefined, close: undefined }), ...(Number.isFinite(x?.open) ? { open: x.open, close: +x.close || 1440 } : {}) })).filter(x => x.id); }); T.stays.forEach(s => s.opts.forEach(o => { if (o.url) o.url = Trav.url(o.url); })); Trav.T(T, T.days[0].date, T.days.at(-1).date); if (T.bk) T.bk = Book.load(T.bk); T.roads = obj(T.roads); T.land = arr(T.land); T.cur.krw = +T.cur.krw; T.budget = num(T.budget, 0, 1e9); T.stays.forEach(s => s.nights = Math.round(num(s.nights, 1, 60, 1))); T.days.forEach(d => { d.start = num(d.start, 0, 2880, 540); d.end = num(d.end, 0, 4320, 1290); d.dow = new Date(d.date + 'T00:00Z').getUTCDay(); }); return T; };
   return { trip, patch, load, pos, hours };
 })();
 act.ask = () => { const q = $('ask').value.trim(); asked = q; if (!q) return toast('바꾸고 싶은 것을 적어 주세요.'); if (!AI.ready()) return aiForm(act.ask0); act.ask0(); };
