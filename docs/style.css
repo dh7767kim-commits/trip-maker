@@ -199,3 +199,5 @@ button,#nav a{transition:background .15s,transform .1s}
 /* AI 쓰는 방법 고르기 */
 .way{display:grid;gap:4px;width:100%;text-align:left;white-space:normal;padding:16px 18px;border-radius:14px;margin-top:12px;font-weight:400}.way b{font-size:18px}.way span{font-size:14px;line-height:1.5}.way .tag{display:inline-block;font-size:13px;color:inherit}.way:not(.pri) span{color:var(--sub)}
 .leaflet-tooltip.nm:not(.ct,.pf){background:#0f141ad9;color:#fff;text-shadow:none;padding:3px 8px;border-radius:7px}
+#sched.playing .flow{display:none}
+#ch-d{background:var(--bg);justify-self:start}

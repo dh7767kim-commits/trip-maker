@@ -18,12 +18,14 @@ const Sched = (() => {
     /* 그래픽 가속이 없는 기기에서는 배경 지도를 빼고 해안선만 그린다. 실패한 레이어를 남기면 이후 지도 조작이 모두 멈춘다 */
     const gl = document.createElement('canvas').getContext('webgl2'); gl?.getExtension('WEBGL_lose_context')?.loseContext();
     if (gl) { const v = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty', pane: 'vec', interactive: false }); try { v.addTo(map); } catch (e) { console.warn('배경 지도를 그릴 수 없습니다', e); map.off(v.getEvents(), v); delete map._layers[L.stamp(v)]; v._container?.remove(); } }
+    /* 카메라가 날아가는 동안에도 선을 매 프레임 다시 그린다. 그대로 두면 선이 옛 배율에 남아 점과 어긋나고 화면 밖이던 길은 보이지 않는다 */
+    map.on('zoom', () => { if (flying) map.getRenderer(routes)?._reset?.(); }); map.on('moveend', () => flying = 0);
     map.on('zoomend moveend', labels); map.on('click', e => { if (!picking) return; picking = false; document.body.classList.remove('pick'); const p = { la: +e.latlng.lat.toFixed(5), lo: +e.latlng.lng.toFixed(5) }; if (picked) { const f = picked; picked = null; return f(p); } choose({ n: $('q')?.value.trim() || '지도에서 고른 곳', ...p }); });
     matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => drawLand());
     $('time').oninput = e => { stop(); showAt(+e.target.value); };
 $('go').onclick = () => tick ? stop() : play(); $('fast').onclick = () => { fast = fast === 1 ? 2 : fast === 2 ? .5 : 1; LS.set('fast', fast); $('fast').textContent = fast + '배'; }; $('fast').textContent = fast + '배';
   };
-  let picked = null;
+  let picked = null, flying = 0;
   const labels = () => {
     if (!marks.length) return; const Z = map.getSize(), box = [[0, 0, 58, 112]]; marks.forEach(m => { const p = map.latLngToContainerPoint(m.getLatLng()); box.push([p.x - 13, p.y - 13, p.x + 13, p.y + 13]); });
     marks.forEach(m => {
@@ -57,13 +59,13 @@ $('go').onclick = () => tick ? stop() : play(); $('fast').onclick = () => { fast
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const pathOf = g => bend(g.path?.length ? g.path : [[g.from.la, g.from.lo], [g.s.la, g.s.lo]]);
   /* 카드가 지도를 가리는 만큼 비켜서 가운데를 잡는다 */
-  const look = (g, quick) => { const wide = innerWidth > 760, z = map.getSize(), pad = wide ? { paddingTopLeft: [Math.min(400, z.x * .42), 50], paddingBottomRight: [50, 50] } : { padding: [36, 36] }, o = { animate: !calm, duration: quick ? .5 : .9, easeLinearity: .3 }; if (g.k === 'move') map.flyToBounds(L.latLngBounds(pathOf(g)).pad(.12), { ...pad, maxZoom: 16, ...o }); else { const Z = ['stay', 'move'].includes(g.s.k) ? 15 : 16.5, p = map.project([g.s.la, g.s.lo], Z), c = wide ? map.unproject(p.subtract([Math.min(180, z.x * .2), 0]), Z) : [g.s.la, g.s.lo]; map.flyTo(c, Z, o); } };
+  const look = (g, quick) => { const wide = innerWidth > 760, z = map.getSize(), pad = wide ? { paddingTopLeft: [Math.min(400, z.x * .42), 50], paddingBottomRight: [50, 50] } : { padding: [36, 36] }, o = { animate: !calm, duration: quick ? .5 : .9, easeLinearity: .3 }; flying = calm ? 0 : performance.now(); if (g.k === 'move') map.flyToBounds(L.latLngBounds(pathOf(g)).pad(.12), { ...pad, maxZoom: 16, ...o }); else { const Z = ['stay', 'move'].includes(g.s.k) ? 15 : 16.5, p = map.project([g.s.la, g.s.lo], Z), c = wide ? map.unproject(p.subtract([Math.min(180, z.x * .2), 0]), Z) : [g.s.la, g.s.lo]; map.flyTo(c, Z, o); } };
   /* 지금 가는 구간에서 지나온 만큼을 빛나게 덧그린다 */
   let tr = null, trK = null; const trail = (g, f) => { if (!g || g.k !== 'move') { tr?.remove(); tr = trK = null; return; } if (trK !== g) { tr?.remove(); trK = g; const o = { lineCap: 'round', interactive: false }; tr = L.featureGroup([L.polyline([], { ...o, color: '#5fe3ff', weight: 13, opacity: .38 }), L.polyline([], { ...o, color: col(g.i), weight: 7 }), L.polyline([], { ...o, color: '#fff', weight: 2.5 })]).addTo(map); } const p = pathOf(g), l = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1])); let x = Math.min(1, Math.max(0, f)) * l.reduce((a, b) => a + b, 0), n = 0; while (n < l.length && x > l[n]) x -= l[n++]; const P = [...p.slice(0, n + 1), along(p, Math.min(1, Math.max(0, f)))]; tr.eachLayer(y => y.setLatLngs(P)); };
   const showAt = v => {
     let k = segs.findIndex(g => v < g.b); if (k < 0) k = segs.length - 1; const g = segs[k]; if (!g) return; const d = days[g.i], t = g.t + v - g.a, f = (v - g.a) / (g.b - g.a), pos = g.k === 'stay' ? [g.s.la, g.s.lo] : along(pathOf(g), Math.min(1, Math.max(0, f)));
     $('now').innerHTML = `<b>${esc(lab(d))} ${hm(Math.round(t))}</b> ${g.k === 'stay' ? esc(g.s.n) : `${MODE[g.mode] || ''} 이동: ${esc(g.s.n)}`}`; fill();
-    if (!car) car = L.marker(pos, { icon: L.divIcon({ className: '', html: '<div class="car"></div>', iconSize: [24, 24] }), interactive: false, zIndexOffset: 2000 }).addTo(map); else car.setLatLng(pos); trail(g, f); if (k === cur0) return;
+    if (!car) car = L.marker(pos, { icon: L.divIcon({ className: '', html: '<div class="car"></div>', iconSize: [24, 24] }), interactive: false, zIndexOffset: 2000 }).addTo(map); else car.setLatLng(pos); const pv = segs[k - 1]; if (g.k === 'move') trail(g, f); else trail(pv?.k === 'move' && pv.i === g.i ? pv : null, 1); if (k === cur0) return;
     cur0 = k; look(g, !tick); document.querySelectorAll('#side .cur').forEach(e => e.classList.remove('cur')); const row = sel < 0 ? side.querySelector(`.g[data-day="${g.i}"]`) : $('s-' + g.s.id); if (row && !g.home) { row.classList.add('cur'); const a = row.getBoundingClientRect(), b = side.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) side.scrollTo({ top: side.scrollTop + a.top - b.top - 60, behavior: calm ? 'auto' : 'smooth' }); }
     if (g.k === 'stay') Look.open(g.s, `${lab(d)} ${hm(g.r.st)}~${hm(g.r.en)}${g.s.cost ? `, ${cash(g.s.cost)}` : ''}`); else { Look.hide(); if (navigator.onLine && Look.tab === 'photo' && !g.home) Look.find(g.s).catch(() => { }); }
   };
@@ -72,6 +74,7 @@ $('go').onclick = () => tick ? stop() : play(); $('fast').onclick = () => { fast
   const ms = g => (g.k === 'stay' ? (sel < 0 ? 3400 : 5200) + (Look.tab === 'photo' ? 0 : 2600) : Math.min(3200, Math.max(1500, (g.b - g.a) * 45))) / fast;
   const run = now => {
     const t = $('time'); if (!tick || $('sched').hidden || $('app').hidden) return stop(); const dt = Math.min(200, now - (last || now)); last = now; const g = segs.find(g => frac < g.b); if (!g) { stop(); trail(null); Look.hide(); drawMap(); return; }
+    if (g.k === 'move' && cur0 === segs.indexOf(g) && flying && now - flying < 1500) { tick = requestAnimationFrame(run); return; }
     frac = Math.min(g.b, frac + (g.b - g.a) * dt / ms(g)); t.value = frac; showAt(Math.min(frac, g.b - 1e-6)); tick = requestAnimationFrame(run);
   };
   const play = () => { const t = $('time'); if (!segs.length) return; if (+t.value >= +t.max) t.value = 0; frac = +t.value; last = 0; cur0 = -1; if (mode !== 'plan' || open) { mode = 'plan'; draft = null; open = null; extra.clearLayers(); const v = frac; render(false); t.value = frac = v; } $('go').textContent = '멈춤'; $('go').classList.add('on'); $('sched').classList.add('playing'); tick = requestAnimationFrame(run); };

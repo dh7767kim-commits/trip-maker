@@ -42,16 +42,18 @@ const bookArgs = () => ['-p', '--chrome', '--input-format', 'stream-json', '--ou
 /* 도구 입력 안의 모든 글. 여러 동작을 묶어 보내는 도구도 있어 안쪽까지 본다 */
 const deep = (o, f, k = '') => { if (Array.isArray(o)) o.forEach(v => deep(v, f, k)); else if (o && typeof o === 'object') Object.entries(o).forEach(([a, v]) => deep(v, f, a)); else f(k, o); };
 const secret = v => { v = String(v); return /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(v) || /(?:\d[ -]?){12,19}/.test(v) || /^\s*[A-Z]{1,2}\d{7,8}\s*$/i.test(v) || /^\s*\+?\d{0,3}[ -]?0?1\d[ -]?\d{3,4}[ -]?\d{4}\s*$/.test(v); };
+/* 널리 알려진 예약 사이트는 묻지 않고 연다. 그 밖의 새 사이트는 사용자에게 묻는다 */
+const SITES = ['booking.com', 'agoda.com', 'hotels.com', 'expedia.com', 'expedia.co.kr', 'trip.com', 'airbnb.com', 'airbnb.co.kr', 'yanolja.com', 'goodchoice.kr', 'skyscanner.co.kr', 'skyscanner.com', 'klook.com', 'kkday.com', 'getyourguide.com', 'viator.com', 'rentalcars.com', 'rakuten.co.jp', 'jalan.net', 'tabelog.com', 'koreanair.com', 'flyasiana.com', 'jejuair.net', 'jinair.com', 'airbusan.com', 'airseoul.com', 'twayair.com', 'eastarjet.com', 'www.google.com', 'www.google.co.kr'], safe = h => SITES.some(s => h === s || h.endsWith('.' + s));
 /* 도구 하나를 어떻게 할지: 막기(no), 묻기(ask: 사이트들), 그냥 하기(ok) */
 const judge = (name, input, okHosts) => {
   const t = String(name || ''); if (!t.startsWith(CH)) return { no: '크롬 말고는 쓸 수 없습니다.' }; const names = [t], H = new Set(); let bad = '';
-  deep(input, (k, v) => { if (typeof v !== 'string' && typeof v !== 'number') return; if (/^(name|tool|tool_name)$/.test(k)) names.push(CH + String(v).replace(CH, '')); if (/^url$/i.test(k)) { let u; const w = String(v).trim(); if (/^(back|forward)$/.test(w)) return; try { u = new URL(/^[a-z][\w+.-]*:/i.test(w) ? w : 'https://' + w); } catch { bad = '주소를 읽을 수 없습니다.'; return; } if (u.protocol !== 'https:' && u.protocol !== 'http:') bad = '웹 주소만 열 수 있습니다.'; else if (!okHosts.has(u.host)) H.add(u.host); } else if (/^(text|value)$/i.test(k) && secret(v)) bad = '개인정보와 카드 번호는 사용자가 직접 넣습니다.'; });
+  deep(input, (k, v) => { if (typeof v !== 'string' && typeof v !== 'number') return; if (/^(name|tool|tool_name)$/.test(k)) names.push(CH + String(v).replace(CH, '')); if (/^url$/i.test(k)) { let u; const w = String(v).trim(); if (/^(back|forward)$/.test(w)) return; try { u = new URL(/^[a-z][\w+.-]*:/i.test(w) ? w : 'https://' + w); } catch { bad = '주소를 읽을 수 없습니다.'; return; } if (u.protocol !== 'https:' && u.protocol !== 'http:') bad = '웹 주소만 열 수 있습니다.'; else if (!okHosts.has(u.host) && !(u.protocol === 'https:' && safe(u.host))) H.add(u.host); } else if (/^(text|value)$/i.test(k) && secret(v)) bad = '개인정보와 카드 번호는 사용자가 직접 넣습니다.'; });
   if (names.some(n => NO.includes(n))) bad = '예약에서는 쓰지 않는 기능입니다.'; return bad ? { no: bad } : H.size ? { ask: [...H] } : { ok: 1 };
 };
 const doing = (t, i) => { t = String(t).replace(CH, ''); const a = String(i?.action || ''); return t === 'navigate' ? '페이지를 여는 중' : /read_page|get_page_text|find/.test(t) ? '페이지를 읽는 중' : t === 'form_input' || a === 'type' ? '날짜와 인원을 넣는 중' : /click|key/.test(a) ? '고르는 중' : t === 'computer' ? '화면을 보는 중' : '크롬에서 진행하는 중'; };
 let talk = null; const line = o => talk?.c.stdin.write(JSON.stringify(o) + '\n'), tell = t => line({ type: 'user', message: { role: 'user', content: t } });
-const book = (text, dir, on) => {
-  const exe = find(); if (!exe) return false; bookEnd(); fs.mkdirSync(dir, { recursive: true }); const c = cp.spawn(exe, bookArgs(), { cwd: dir, env: env(), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }), me = talk = { c, on, hosts: new Set(), wait: new Map(), said: 0 }; let buf = '', er = '', out = '';
+const book = (text, dir, on, hosts = []) => {
+  const exe = find(); if (!exe) return false; bookEnd(); fs.mkdirSync(dir, { recursive: true }); const c = cp.spawn(exe, bookArgs(), { cwd: dir, env: env(), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }), me = talk = { c, on, hosts: new Set(hosts), wait: new Map(), said: 0 }; let buf = '', er = '', out = '';
   const live = () => talk === me, answer = (id, response) => line({ type: 'control_response', response: { subtype: 'success', request_id: id, response } });
   const eat = l => {
     let m; try { m = JSON.parse(l); } catch { return; } if (!live() || !m) return; const e = m.event;
