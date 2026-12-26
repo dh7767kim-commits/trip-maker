@@ -11,5 +11,5 @@ assert.equal(a[a.indexOf('--model') + 1], 'sonnet'); assert.equal(a[a.indexOf('-
     put(J({ type: 'result', subtype: 'success', is_error: true, result: "You've hit your limit · resets 3pm" })); assert.equal((await C.ask('2', 'a', {}, h, () => { })).error, 'limit');
     put(J({ type: 'result', subtype: 'success', is_error: true, result: 'Not logged in · Please run /login' })); assert.equal((await C.ask('3', 'a', {}, h, () => { })).error, 'login');
     put('setTimeout(()=>{},60000)'); const p = C.ask('4', 'a', {}, h, () => { }); setTimeout(() => C.stop('4'), 300); assert.equal((await p).error, 'stopped'); fs.rmSync(h, { recursive: true });
-  } console.log('claude.js ok');
+  } assert.equal(/const VER = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'core.js'), 'utf8'))[1], require('../package.json').version, '웹과 앱의 버전 번호가 다름'); console.log('claude.js ok');
 })();

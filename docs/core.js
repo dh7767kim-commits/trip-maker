@@ -1,4 +1,5 @@
 /* 공통: 상태, 저장, 입력창, 암호화, 지도 자료 */
+const VER = '1.3.2'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
 const $ = id => document.getElementById(id), hm = Engine.hm, clone = x => JSON.parse(JSON.stringify(x));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COL = ['#b3261e', '#c25a00', '#8a6d00', '#4b7a12', '#00796b', '#00759e', '#2f56c6', '#6a3fc0', '#a02c93', '#6b4a35'], col = i => COL[i % COL.length];
@@ -13,6 +14,7 @@ const gmap = s => 'https://www.google.com/maps/search/?api=1&query=' + encodeURI
 const LS = { get(k, d = null) { try { const v = localStorage.getItem('tp:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { v == null ? localStorage.removeItem('tp:' + k) : localStorage.setItem('tp:' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const SS = { get(k) { try { return sessionStorage.getItem('tp:' + k) || ''; } catch { return ''; } }, set(k, v) { try { v ? sessionStorage.setItem('tp:' + k, v) : sessionStorage.removeItem('tp:' + k); } catch { } } };
 const EMBED = $('trip')?.type === 'application/json'; // 내보낸 여행 페이지로 열렸는가
+const verName = () => `${EMBED ? '공유 페이지' : window.desktop ? 'PC 앱' : '웹'} 버전 ${VER}`;
 let D = null, days = [], plan = [], sims = [], undo = [];
 const hooks = { render() { }, saved() { } }, act = {};
 
