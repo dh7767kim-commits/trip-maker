@@ -16,6 +16,8 @@
 - **웹에서 쓰기 (휴대폰, PC)**: https://dh7767kim-commits.github.io/trip-maker/
 - **윈도우 설치판**: [trip-maker-setup.exe 받기](https://github.com/dh7767kim-commits/trip-maker/releases/latest/download/trip-maker-setup.exe)
 
+- **사용 설명**: https://dh7767kim-commits.github.io/trip-maker/#guide
+
 ## 윈도우 설치판
 채팅에 복사·붙여넣기 대신 PC에 설치된 AI를 자동으로 부를 수 있습니다. 자기 계정의 한도를 씁니다.
 

@@ -1,5 +1,5 @@
 /* 공통: 상태, 저장, 입력창, 암호화, 지도 자료 */
-const VER = '1.4.1'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
+const VER = '1.5.0'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
 const $ = id => document.getElementById(id), hm = Engine.hm, clone = x => JSON.parse(JSON.stringify(x));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COL = ['#3a5be0', '#c9305f', '#0a7f76', '#8b45d6', '#b4500f', '#0878a8', '#a62a9c', '#4c7d1f', '#4a5a8c', '#7a5138'], col = i => COL[i % COL.length];
@@ -78,9 +78,11 @@ const Roads = (() => {
 })();
 
 /* ---------- 일정 비교 ---------- */
+/* 이 기기를 쓰는 사람의 자리. 다른 기기에서 이름을 고쳐도 자리로 찾는다 */
+const meAt = () => { const n = LS.get('me:' + D.id), i = D.people.indexOf(n), j = LS.get('mi:' + D.id); return i >= 0 ? i : n && Number.isInteger(j) && j < D.people.length ? j : -1; }, setMe = i => { LS.set('me:' + D.id, D.people[i]); LS.set('mi:' + D.id, i); };
 const changes = (a, b) => {
   const A = simOf(a), B = simOf(b), tm = r => `${hm(r.st)}~${hm(r.en)}`, ids = X => new Set(X.plan.flat().map(s => s.id)), had = ids(A), has = ids(B), out = [];
   B.days.forEach((d, i) => { const l = [], o = A.sims[i], n = B.sims[i]; n.rows.forEach(r => { const q = o.rows.find(y => y.s.id === r.s.id); if (!q) l.push(`${had.has(r.s.id) ? '다른 날에서 옮겨 옴' : '추가'}: ${r.s.n} ${tm(r)}`); else if (q.s.n !== r.s.n) l.push(`변경: ${q.s.n} → ${r.s.n}`); else if (tm(q) !== tm(r)) l.push(`시간: ${r.s.n} ${tm(q)} → ${tm(r)}`); }); o.rows.forEach(r => { if (!n.rows.some(y => y.s.id === r.s.id)) l.push(`${has.has(r.s.id) ? '다른 날로 옮김' : '뺌'}: ${r.s.n}`); });
     const bad = n.bad.filter(x => !o.bad.some(y => y.id === x.id && y.m === x.m)).map(x => (B.plan[i].find(s => s.id === x.id)?.n || '') + ' ' + x.m); if (l.length || bad.length) out.push({ date: d.date, was: o.move, now: n.move, l, bad }); });
-  const T = { stays: '숙소', shop: '쇼핑', wish: '후보', book: '예약', pack: '준비물', costs: '비용', fly: '오가는 교통편', hop: '도시 간 이동', car: '렌터카', tr: '대중교통', bk: '예약 완료' }; return { days: out, etc: Object.keys(T).filter(k => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)).map(k => T[k]) };
+  const T = { stays: '숙소', shop: '쇼핑', wish: '후보', book: '예약', pack: '준비물', costs: '비용', fly: '오가는 교통편', hop: '도시 간 이동', car: '렌터카', tr: '대중교통', bk: '예약 완료', people: '일행 이름' }; return { days: out, etc: Object.keys(T).filter(k => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)).map(k => T[k]) };
 };

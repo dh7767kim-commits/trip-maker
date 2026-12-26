@@ -156,7 +156,7 @@ dialog ol{list-style:decimal;padding-left:20px;margin:8px 0;font-size:15px}
 .box{background:var(--soft);border-radius:10px;padding:12px 14px;margin:12px 0;display:grid;gap:8px}.box ol{margin:0}.box a,p a,.nw a{text-underline-offset:3px}dialog label{margin-top:10px}.ff label{margin-top:0}
 dialog button.go{display:grid;width:100%;text-align:left;border:1px solid var(--line)}
 .steps{display:grid;gap:14px}#ans{min-height:110px}#pq{min-height:140px;font-size:13px}.warn .bar{margin:6px 0 0}
-.stepb{list-style:none!important;padding:0!important;margin:0 0 14px!important;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:14px;color:var(--sub)}.stepb li{border-top:4px solid var(--line);padding-top:4px}.stepb .on{border-color:var(--acc);color:var(--ink);font-weight:600}.stepb .dn{border-color:var(--ok)}
+.stepb{list-style:none!important;padding:0!important;margin:0 0 14px!important;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;font-size:14px;color:var(--sub)}.stepb li{border-top:4px solid var(--line);padding-top:4px}.stepb .on{border-color:var(--acc);color:var(--ink);font-weight:600}.stepb .dn{border-color:var(--ok)}
 .tips{padding-left:20px;max-width:70ch}#ask{min-height:120px}.stop.mv{display:grid}
 @media(max-width:760px){.tools button{min-height:38px;padding:4px 10px;font-size:14px}.hm{padding:22px 16px 50px}.hm h1{font-size:24px}}
 
@@ -203,3 +203,5 @@ button,#nav a{transition:background .15s,transform .1s}
 #ch-d{background:var(--bg);justify-self:start}
 #side .stop.cur{margin-left:-8px;padding-left:8px;width:calc(100% + 8px)}
 a.way{text-decoration:none;color:var(--ink);background:var(--fill)}a.way.pri{background:var(--acc);color:var(--acci)}.aps{margin:10px 0;padding-left:20px;display:grid;gap:5px}button.two{line-height:1.25}button.two small{display:block;font-size:13px;font-weight:400;opacity:.8}
+.hr{display:flex;align-items:center;justify-content:space-between;gap:12px}.nms{display:grid;gap:8px;margin:12px 0}.nms div{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:8px;align-items:center}.nms label{margin:0}
+.nms+.ed{margin-bottom:8px}

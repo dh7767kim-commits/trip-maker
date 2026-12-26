@@ -7,7 +7,7 @@ const Sync = (() => {
   /* 마지막으로 같았던 상태(b)를 기준으로 내 것(m)과 남의 것(t)을 항목마다 합친다. 같은 칸을 둘 다 고치면 m이 남는다 */
   const merge = (b, m, t) => {
     if (eq(m, b) || eq(m, t)) return t; if (eq(t, b)) return m;
-    if (isO(m) && isO(t)) { const o = {}; for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) { const v = merge(b?.[k], m[k], t[k]); if (v !== undefined) o[k] = v; } return o; }
+    if (isO(m) && isO(t)) { const o = {}; for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) { const v = k === 'people' && [m[k], t[k], b?.[k]].every(a => Array.isArray(a) && a.length === m[k].length) ? m[k].map((x, i) => x === b[k][i] ? t[k][i] : x) : merge(b?.[k], m[k], t[k]); if (v !== undefined) o[k] = v; } return o; }
     if (ids(m) && ids(t) && ids(b || [])) {
       const B = new Map((b || []).map(x => [x.id, x])), M = new Map(m.map(x => [x.id, x])), T = new Map(t.map(x => [x.id, x])), f = x => x.map(y => y.id).join(), lead = f(m) !== f(b || []) ? m : t, rest = lead === m ? t : m, order = lead.map(x => x.id);
       rest.forEach((x, i) => { if (!order.includes(x.id)) { const p = i ? order.indexOf(rest[i - 1].id) : -1; order.splice(p < 0 && i ? order.length : p + 1, 0, x.id); } });
@@ -31,7 +31,7 @@ const Sync = (() => {
 
   /* C: {o, r, key, salt}, base: 마지막으로 모두와 같았던 상태, T0: 원본, sent: 내가 올렸지만 원본에 아직 없는 조각, wait: 주인이 확인할 조각 */
   let C = null, base = null, T0 = null, sha = '', sent = [], wait = [], busy = false, again = false, timer = 0, loop = 0, last = 0, gen = 0, badTok = '', okd = new Set(), nod = new Set();
-  const own = () => { const t = !EMBED && C && typeof Hub !== 'undefined' ? Hub.tok(C.o, C.r) : ''; return t === badTok ? '' : t; }, dev = () => { let d = LS.get('dev'); if (!d) LS.set('dev', d = uid('d')); return d; }, me = () => LS.get('me:' + D.id), auto = () => (T0?.share || D.share)?.mode !== 'ask';
+  const own = () => { const t = !EMBED && C && typeof Hub !== 'undefined' ? Hub.tok(C.o, C.r) : ''; return t === badTok ? '' : t; }, dev = () => { let d = LS.get('dev'); if (!d) LS.set('dev', d = uid('d')); return d; }, me = () => D.people[meAt()] || '', auto = () => (T0?.share || D.share)?.mode !== 'ask';
   const req = async (path, { tok = '', c = C, ...o } = {}) => { const r = await fetch(`https://api.github.com/repos/${c.o}/${c.r}${path}`, { ...o, cache: 'no-store', headers: { Accept: 'application/vnd.github+json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(o.body ? { 'content-type': 'application/json' } : {}) } }); if (!r.ok) throw Object.assign(Error('GitHub ' + r.status), { status: r.status }); return r.status === 204 ? null : r.json(); };
   const first = async (path, toks) => { let e; for (const tok of [...new Set(toks.filter(Boolean)), '']) try { return await req(path, { tok }); } catch (x) { e = x; if (![401, 403, 404].includes(x.status)) throw x; } throw e; };
   const state = (t, bad) => { const b = $('sync'); if (!b) return; b.hidden = !C; b.textContent = t; b.className = bad ? 'bad' : ''; };
@@ -78,8 +78,8 @@ const Sync = (() => {
   const stop = () => { gen++; C = null; base = T0 = null; sent = []; wait = []; sha = badTok = ''; okd = new Set(); nod = new Set(); clearTimeout(timer); clearInterval(loop); state(''); };
   /* st: 지난번에 맞춘 상태. 없으면 지금 화면을 기준으로 삼는다 */
   const start = (conf, st) => { stop(); C = conf; base = st?.b || clone(D); sent = st?.s || []; state('확인하는 중'); now(); loop = setInterval(() => { if (!document.hidden && Date.now() - last > 40000) now(); }, 10000); if (!me() && !dlg.open) askMe(); };
-  const askMe = () => { show(`<form method="dialog"><h2>누가 쓰는 기기인가요?</h2><p class="sub">고친 사람 이름이 이력에 남습니다. 한 번만 고르면 됩니다.</p>${D.people.map((p, i) => `<button type="button" class="go" data-a="me" data-id="${i}"><b>${esc(p)}</b></button>`).join('')}</form>`); };
-  act.me = b => { LS.set('me:' + D.id, D.people[+b.dataset.id]); dlg.close(); };
+  const askMe = () => { show(`<form method="dialog"><h2>누가 쓰는 기기인가요?</h2><p class="sub">고친 사람 이름이 이력에 남습니다. 한 번만 고르면 됩니다.</p>${D.people.map((p, i) => `<button type="button" class="go" data-a="me" data-id="${i}"><b>${esc(p)}</b></button>`).join('')}<div class="bar">${btn('names', '이름 고치기').replace('<button', '<button type="button" data-then="me"')}</div></form>`); };
+  hooks.askMe = askMe; act.me = b => { setMe(+b.dataset.id); dlg.close(); };
   act.sync = () => {
     now(); const o = own(); show(`<form method="dialog"><h2>함께 고치기</h2><p>${auto() ? '고치면 몇 초 뒤 모두의 화면에 반영됩니다.' : '친구가 고친 내용은 여행 주인이 확인한 뒤 모두에게 반영됩니다.'} 인터넷이 끊기면 이 기기에 두었다가 연결되면 올립니다.</p>${wait.length ? `<h3>확인할 수정 ${wait.length}건</h3>${wait.map(p => `<div class="box"><b>${esc(p.who || '이름 없음')}, ${stamp(p.at)}</b>${chHtml(p.ch || { days: [], etc: ['여러 항목'] })}${o ? `<div class="bar" style="justify-content:flex-start">${btn('syok', '반영', p.id, 'pri').replace('<button', '<button type="button"')}${btn('syno', '거절', p.id).replace('<button', '<button type="button"')}</div>` : ''}</div>`).join('')}${o ? '' : EMBED ? '' : '<p class="err">반영하려면 저장·공유에서 배포 열쇠를 넣어 주세요.</p>'}` : ''}${!D.rk && EMBED ? '<p>이 페이지는 보기 전용입니다. 여기서 고친 것은 이 기기에만 남습니다.</p>' : ''}
     ${EMBED ? '' : `<label>친구가 고치면<select id="sm" ${o ? '' : 'disabled'}><option value="auto">바로 반영</option><option value="ask" ${auto() ? '' : 'selected'}>내가 확인한 뒤 반영</option></select></label>${o ? '' : '<p class="sub">배포 열쇠를 넣으면 바꿀 수 있습니다.</p>'}`}<p class="sub">이 기기: ${esc(me() || '고르지 않음')}. 누가 무엇을 고쳤는지는 "AI로 고치기" 탭의 이력에 있습니다.</p><div class="bar"><button type="button" id="mew">이름 바꾸기</button><button class="pri">닫기</button></div></form>`, () => { }); $('mew').onclick = askMe;
