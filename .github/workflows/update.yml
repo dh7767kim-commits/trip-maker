@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm install --no-save --prefix desktop --ignore-scripts playwright-core@1.66.1
       - run: |
-          $v = gh release list --repo $env:GITHUB_REPOSITORY --exclude-drafts --json tagName --jq '.[].tagName'
+          $v = @(gh api repos/$env:GITHUB_REPOSITORY/releases --jq '.[] | select(any(.assets[]; .name == "trip-maker-setup.exe")) | .tag_name')
           gh release download $v[1] --repo $env:GITHUB_REPOSITORY --pattern trip-maker-setup.exe --dir old
           node desktop/test/update.js (Resolve-Path old/trip-maker-setup.exe) $v[0].TrimStart('v')
   # 지금 코드를 낮은 번호로 만들어 최신 배포판으로 올라가는지 본다
