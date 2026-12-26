@@ -39,7 +39,7 @@ jobs:
           node-version: 22
       - run: npm ci --prefix desktop
       - working-directory: desktop
-        run: npx electron-builder --win --publish never -c.extraMetadata.version=1.0.0
+        run: npx electron-builder --win --publish never '-c.extraMetadata.version=1.0.0'
       - run: |
           $v = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName
           node desktop/test/update.js (Resolve-Path desktop/dist/trip-maker-setup.exe) $v.TrimStart('v')
