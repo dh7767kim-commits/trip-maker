@@ -1,15 +1,16 @@
 /* 앱: 첫 화면, 질문, GitHub 배포, 파일 불러오기 */
 const screen = id => { ['home', 'wiz', 'app'].forEach(x => $(x).hidden = x !== id); };
 const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 50c8-22 18 4 26-14 5-11 8-18 18-22" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/><circle cx="10" cy="50" r="6" fill="var(--acc)"/><circle cx="54" cy="14" r="6" fill="var(--ok)"/></svg>';
-let newVer = '';
+/* 윈도우 설치판의 버전과 업데이트 상태 */
+const Upd = { v: '', s: {} }, updLine = () => { const s = Upd.s, n = esc(s.v || ''); return `<p class="sub" id="upd" role="status">버전 ${esc(Upd.v)}. ${{ find: '새 버전을 확인하는 중입니다.', load: `새 버전 ${n}을 받는 중입니다 (${+s.pct || 0}%).`, ready: `새 버전 ${n}을 받았습니다.`, latest: '최신 버전입니다.', error: `새 버전을 받지 못했습니다 (${esc(s.msg || '')}). ${ext('https://github.com/dh7767kim-commits/trip-maker/releases/latest', '직접 받기')}` }[s.st] || ''} ${['find', 'load', 'ready'].includes(s.st) ? '' : btn('updchk', '업데이트 확인', '', 'ed')}</p>`; };
 const home = () => {
   Sync.stop(); D = null; $('toast').hidden = true; history.replaceState(null, '', location.pathname); const L = LS.get('list', []), w = LS.get('draft'); screen('home');
   $('home').innerHTML = `<div class="hm"><header>${LOGO}<h1>여행 지도 만들기</h1><p>몇 가지 질문에 답하면 AI가 경로, 숙소, 맛집, 쇼핑까지 짜고, 움직이는 지도로 보여 줍니다.</p></header>
   <div class="bar">${btn('new', w?.i ? '이어서 답하기' : '새 여행 만들기', '', 'pri big')}${w?.i ? btn('fresh', '처음부터 새로') : ''}${btn('demo', '예시 보기')}</div>
   ${LS.get('job') ? `<div class="box"><b>만들던 일정이 있습니다: ${esc(LS.get('job').a.where)}</b><p class="sub">받아 둔 답부터 이어서 만듭니다.</p><div>${btn('resume', '이어서 만들기', '', 'pri')} ${btn('nojob', '버리기')}</div></div>` : ''}
-  ${newVer ? `<div class="box"><b>새 버전 ${esc(newVer)}이 준비됐습니다</b><p class="sub">누르면 앱이 다시 시작됩니다. 저장한 여행은 그대로입니다.</p><div>${btn('update', '업데이트', '', 'pri')}</div></div>` : ''}
+  ${Upd.s.st === 'ready' ? `<div class="box"><b>새 버전 ${esc(Upd.s.v)}이 준비됐습니다</b><p class="sub">누르면 앱이 다시 시작됩니다. 저장한 여행은 그대로입니다.</p><div>${btn('update', '업데이트', '', 'pri')}</div></div>` : ''}
   ${L.length ? `<section><h2>내 여행</h2>${L.map(t => `<div class="tr"><button class="r" data-a="open" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(t.a.replace(/-/g, '.'))} ~ ${esc(t.b.slice(5).replace('-', '.'))}, ${stamp(t.at)} 고침</small></button>${btn('del', '삭제', t.id, 'ed')}</div>`).join('')}</section>` : ''}
-  <section><h2>설정</h2><div class="bar">${btn('aiset', 'AI: ' + esc(AI.label()))}${btn('join', '링크로 여행 열기')}${btn('load', '저장한 여행 파일 열기')}<button id="inst" data-a="inst" ${prompter ? '' : 'hidden'}>앱으로 설치</button></div><p class="sub">여행과 답변은 이 기기에 저장되고, 링크로 공유한 여행만 비밀번호로 잠겨 내 GitHub에 올라갑니다. 질문에 적은 내용은 고른 AI에게만 보내고, 지도와 길 찾기에는 장소 위치만 보냅니다. ${window.desktop ? '웹에서 만든 여행은 링크나 파일로 여기서 열 수 있습니다.' : '브라우저 기록을 지우면 여행도 지워지니 중요한 여행은 파일로 저장해 두세요.'}</p></section></div>`;
+  <section><h2>설정</h2><div class="bar">${btn('aiset', 'AI: ' + esc(AI.label()))}${btn('join', '링크로 여행 열기')}${btn('load', '저장한 여행 파일 열기')}<button id="inst" data-a="inst" ${prompter ? '' : 'hidden'}>앱으로 설치</button></div>${window.desktop ? updLine() : ''}<p class="sub">여행과 답변은 이 기기에 저장되고, 링크로 공유한 여행만 비밀번호로 잠겨 내 GitHub에 올라갑니다. 질문에 적은 내용은 고른 AI에게만 보내고, 지도와 길 찾기에는 장소 위치만 보냅니다. ${window.desktop ? '웹에서 만든 여행은 링크나 파일로 여기서 열 수 있습니다.' : '브라우저 기록을 지우면 여행도 지워지니 중요한 여행은 파일로 저장해 두세요.'}</p></section></div>`;
 };
 let prompter = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompter = e; if ($('inst')) $('inst').hidden = false; });
 
@@ -174,6 +175,6 @@ let geoRun = false; act.geoall = async b => {
   geoRun = false; if (D?.id !== id) return; const n = Object.keys(fix).length; if (n) edit(D => [...D.plan.flat(), ...D.stays.flatMap(s => s.opts)].forEach(s => { const f = fix[s.id]; if (f) Object.assign(s, { la: f.la, lo: f.lo, ok: 1 }); })); else hooks.render(); toast(fail > 2 ? '위치 서비스에 연결하지 못했습니다.' : `${L.length}곳 가운데 ${n}곳을 확인했습니다.`);
 };
 /* 윈도우 설치판의 새 버전 알림 */
-if (window.desktop) { act.update = () => desktop.update(); desktop.onUpdate(v => { newVer = v; if (!$('home').hidden) home(); else toast(`새 버전 ${v}을 받았습니다. 첫 화면에서 업데이트할 수 있습니다.`); }); }
+if (window.desktop) { act.update = b => { b.disabled = true; b.textContent = '다시 시작하는 중'; desktop.update(); }; act.updchk = () => desktop.check(); const set = s => { const was = Upd.s.st; Upd.s = s || {}; if ($('home').hidden) { if (s.st === 'ready' && was !== 'ready') toast(`새 버전 ${s.v}을 받았습니다. 첫 화면에서 업데이트할 수 있습니다.`); } else if (s.st === 'ready' && was !== 'ready') home(); else if ($('upd')) $('upd').outerHTML = updLine(); }; desktop.onUpd(set); Promise.all([desktop.version(), desktop.updState()]).then(([v, s]) => { Upd.v = v; set(s); }).catch(() => { }); }
 if ('serviceWorker' in navigator && !window.desktop) navigator.serviceWorker.register('sw.js').catch(() => { });
 home();
