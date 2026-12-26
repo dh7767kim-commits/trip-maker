@@ -1,0 +1,25 @@
+name: update
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/update.yml', 'desktop/test/update.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # 배포한 바로 앞 버전을 깔고 최신 배포판으로 올라가는지 본다
+  released:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --prefix desktop --ignore-scripts playwright-core@1.66.1
+      - run: |
+          $v = gh release list --repo $env:GITHUB_REPOSITORY --exclude-drafts --json tagName --jq '.[].tagName'
+          gh release download $v[1] --repo $env:GITHUB_REPOSITORY --pattern trip-maker-setup.exe --dir old
+          node desktop/test/update.js (Resolve-Path old/trip-maker-setup.exe) $v[0].TrimStart('v')
