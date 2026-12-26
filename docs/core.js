@@ -1,8 +1,8 @@
 /* 공통: 상태, 저장, 입력창, 암호화, 지도 자료 */
-const VER = '1.3.2'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
+const VER = '1.4.0'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
 const $ = id => document.getElementById(id), hm = Engine.hm, clone = x => JSON.parse(JSON.stringify(x));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const COL = ['#b3261e', '#c25a00', '#8a6d00', '#4b7a12', '#00796b', '#00759e', '#2f56c6', '#6a3fc0', '#a02c93', '#6b4a35'], col = i => COL[i % COL.length];
+const COL = ['#3a5be0', '#c9305f', '#0a7f76', '#8b45d6', '#b4500f', '#0878a8', '#a62a9c', '#4c7d1f', '#4a5a8c', '#7a5138'], col = i => COL[i % COL.length];
 const WK = '일월화수목금토', KIND = { food: '맛집', sight: '볼거리', culture: '문화', act: '액티비티', shop: '쇼핑', stay: '숙소', move: '이동' };
 const MODE = { car: '차로', walk: '도보', taxi: '택시', transit: '대중교통', train: '기차', bus: '버스', ferry: '배', flight: '비행기' };
 const lab = d => `${+d.date.slice(5, 7)}/${+d.date.slice(8)} ${WK[d.dow]}`, dur = m => (m = Math.round(m)) >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ' ' + m % 60 + '분' : ''}` : `${m}분`;
@@ -42,7 +42,7 @@ const down = (name, text, type = 'text/html') => { const a = document.createElem
 
 /* ---------- 입력창 ---------- */
 const dlg = $('dlg'); let onOk = null, onDel = null;
-const show = (h, ok = null, del = null) => { dlg.innerHTML = h; onOk = ok; onDel = del; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
+const show = (h, ok = null, del = null) => { dlg.className = ''; hooks.unstage?.(); dlg.innerHTML = h; onOk = ok; onDel = del; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
 const field = ([k, t, ty = 'text', o = {}], v) => {
   const a = `id="f-${k}" name="${k}" ${o.req ? 'required' : ''} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''}`;
   const i = ty === 'area' ? `<textarea ${a}>${esc(v)}</textarea>` : ty === 'sel' ? `<select ${a}>${o.of.map(x => Array.isArray(x) ? x : [x, x]).map(([p, q]) => `<option value="${esc(p)}" ${String(p) === String(v ?? '') ? 'selected' : ''}>${esc(q)}</option>`).join('')}</select>` : `<input ${a} type="${ty}" value="${esc(v)}" ${ty === 'number' ? `step="any" min="${o.min ?? 0}" inputmode="decimal"` : ''}>`;

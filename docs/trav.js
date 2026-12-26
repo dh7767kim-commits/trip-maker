@@ -1,4 +1,4 @@
-/* 오가는 교통편(비행기·기차·버스·배), 도시 간 이동, 렌터카, 대중교통: AI에게 묻는 말, 답 검사, 화면. 그리고 일정 자동 검수 */
+/* 오가는 교통편(비행기·기차·버스·배), 도시 간 이동, 렌터카, 대중교통: AI에게 묻는 말, 답 검사, 화면 */
 const TODAY = () => new Date().toLocaleDateString('sv');
 const Trav = (() => {
   const S = (v, n = 200) => typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : '', O = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, A = v => Array.isArray(v) ? v.filter(x => x != null) : [];
@@ -42,7 +42,7 @@ ${w.fly ? `- 오가는 교통편(fly): 가는 날 ${a.a}, 오는 날 ${a.b} 기�
   · 국내 여행이면 고속철도(KTX·SRT), 일반열차(ITX·무궁화 등), 고속버스, 시외버스를 종류마다 1~2편 적고, 노선이 있으면 비행기와 배도 넣는다. 다니지 않는 수단은 지어내지 말고 note에 없다고 적는다. 2026년 9월부터 KTX와 SRT는 코레일에서 함께 예매한다.
   · 해외여행이면 서로 다른 항공사나 경유지 3~5편을 적고, 국제선 배나 국제 열차로 갈 수 있으면 함께 넣는다.
   · 시각표가 아직 나오지 않았으면 지금 시각표로 적고 note에 예매가 열리는 때를 적는다.
-- 날짜 바꾸기는 비행기만 본다. 가는 날 ${[-1, 0, 1].map(k => day(a.a, k)).filter(d => d >= TODAY()).join('/')}, 오는 날 ${[-1, 0, 1].map(k => day(a.b, k)).join('/')}를 섞어 보고 더 싼 날짜가 있으면 그 날짜로 2~4편을 더 적는다. 더 싸지 않으면 적지 않는다. fly의 요금은 1인 왕복이고 ${n}명이 함께 간다.
+- ${a.flex ? `날짜를 하루 이틀 옮겨도 된다고 했다. 비행기는 가는 날 ${[-2, -1, 0, 1, 2].map(k => day(a.a, k)).filter(d => d >= TODAY()).join('/')}, 오는 날 ${[-2, -1, 0, 1, 2].map(k => day(a.b, k)).join('/')}를 섞어 보고 더 싼 날짜가 있으면 그 날짜로 2~4편을 더 적는다. 더 싸지 않으면 적지 않는다.` : '날짜는 바꿀 수 없다. 정해진 가는 날과 오는 날의 편만 적는다.'} fly의 요금은 1인 왕복이고 ${n}명이 함께 간다.
 ` : ''}- 도시 간 이동(hops): 여행지에 도착한 뒤 다른 도시나 나라로 멀리 옮기는 구간(60km쯤 넘거나 국경을 넘을 때)을 다니는 순서대로 6개까지 적는다. 순서가 정해져 있지 않으면 되돌아가지 않는 순서와 옮길 날짜를 정한다. 구간마다 그 나라의 고속철도(신칸센, TGV, ICE, AVE, 유로스타 같은 것), 일반열차와 야간열차, 장거리 버스, 비행기, 배 가운데 실제로 다니는 것을 종류가 다르게 2~4편, 추천 순서로 비교한다. 한국 안이면 KTX·SRT, 일반열차, 고속버스, 시외버스를 비교한다. ${/렌터카|렌트|내 차/.test(a.move || '') ? '차로 옮길 구간은 빼고, 차로 갈 수 없거나 다른 수단이 훨씬 나은 구간만 적는다. ' : ''}그런 구간이 없으면 빈 배열로 둔다. 집에서 오가는 길은 넣지 않는다.
 ${w.car ? `- 렌터카: 실제로 그곳에서 빌릴 수 있는 업체 3~5곳을 추천 순서로 비교한다. 그 날짜 요금을 조회하지 못하면 같은 차급의 보통 요금으로 어림해 적고 est를 true로 한다. 비워 두지 않는다.
 ` : ''}- 대중교통(transit): 도착한 공항·역·터미널에서 숙소까지와 도시 안 노선을 넣는다. 도시 사이는 hops에 적는다. "버스 이용"처럼 뭉뚱그리지 말고 노선 번호를 적는다. 교통카드와 일일권은 있는 것을 모두 비교하고 하나를 추천한다. 차로만 다니면 공항 이동과 시내 노선만 적는다.
@@ -87,18 +87,3 @@ ${legs?.length ? `- legs: 아래 구간마다 실제로 탈 노선을 적는다.
   document.addEventListener('change', e => { const k = e.target.dataset?.tv, h = e.target.dataset?.h; if (k === 'hop' && D && !dlg.open) return edit(D => { const x = D.hop.find(x => x.id === h); if (x) x.sel = e.target.value; }, '이동편을 바꿨습니다.'); if (k && D && !dlg.open) edit(D => D[k].sel = e.target.value, k === 'fly' ? '오가는 교통편을 바꿨습니다.' : '렌터카를 바꿨습니다.'); });
   return { S, url, flights, goLinks, hopLinks, hop, hopList, fit, fly, car, tr, T, pick, wants, prompt, read, short, html, flyList, grid, lineOf, strip, when };
 })();
-
-/* ---------- 자동 검수: 앱이 직접 셈해서 이상한 곳을 찾는다. soft는 고치지 않아도 다닐 수 있는 것 ---------- */
-const audit = T => {
-  const v = simOf(T), L = [], seen = new Map(), nm = s => String(s.ja || s.n).toLowerCase().replace(/[\s'’.,&-]/g, '');
-  v.days.forEach((d, i) => {
-    const m = v.sims[i], add = (s, t, soft) => L.push({ i, id: s?.id || '', n: s?.n || '', m: t, soft }); m.bad.forEach(b => add(v.plan[i].find(s => s.id === b.id), b.m)); if (m.move > 420) add(null, `하루 이동이 ${dur(m.move)}입니다`); let p = d.from;
-    [...m.rows, { s: d.to, leg: m.last, last: 1 }].forEach(r => {
-      const s = r.s, a = p; p = s; if (['transit', 'bus', 'train', 'ferry'].includes(r.leg.mode) && !Trav.lineOf(s, a, r.leg.mode)) add({ id: s.id, n: `${a.n} → ${s.n}` }, '탈 노선이 적혀 있지 않습니다', 1); if (r.last || s.slot) return;
-      if (s.k === 'food' && s.d >= 40 && r.st >= 885 && r.st < 1010) add(s, `식사 시각이 어중간합니다 (${hm(r.st)})`); if (s.out && d.dark && r.en > d.dark + 20) add(s, `해가 진 뒤(${hm(d.dark)})까지 밖에 있습니다`);
-      if (['food', 'culture', 'act', 'shop'].includes(s.k) && s.open == null && !s.all) add(s, '영업시간이 없습니다', 1); if (s.st === '확인필요') add(s, '여는지 확인이 필요합니다', 1); if (s.k !== 'move') { const k = nm(s); if (seen.has(k)) add(s, `${lab(v.days[seen.get(k)])}에도 가는 곳입니다`); else seen.set(k, i); }
-    });
-  });
-  T.stays.forEach(s => { if (s.opts.length < 2) L.push({ i: -1, id: s.id, n: s.area, m: '숙소 후보가 한 곳뿐입니다', soft: 1 }); }); if (T.car && T.car.opts.length < 2) L.push({ i: -1, id: '', n: '렌터카', m: '비교할 업체가 부족합니다', soft: 1 }); return L;
-};
-const auditTxt = L => L.map(x => `${x.i < 0 ? '' : D.days[x.i].date + ' '}${x.n ? x.n + ': ' : ''}${x.m}`);

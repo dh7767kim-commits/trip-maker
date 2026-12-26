@@ -1,6 +1,6 @@
 /* 여행 하나를 HTML 파일 하나로 만들기. 앱에서도, 내보낸 페이지에서도 쓴다 */
-const CSS_F = ['vendor/leaflet.css', 'vendor/maplibre-gl.css', 'style.css'], JS_F = ['vendor/leaflet.js', 'vendor/maplibre-gl.js', 'vendor/leaflet-maplibre-gl.js', 'engine.js', 'core.js', 'trav.js', 'ai.js', 'view.js', 'pages.js', 'book.js', 'sync.js', 'file.js'];
-const NET = 'https://tiles.openfreemap.org https://routing.openstreetmap.de https://nominatim.openstreetmap.org';
+const CSS_F = ['vendor/leaflet.css', 'vendor/maplibre-gl.css', 'style.css'], JS_F = ['vendor/leaflet.js', 'vendor/maplibre-gl.js', 'vendor/leaflet-maplibre-gl.js', 'engine.js', 'core.js', 'trav.js', 'ai.js', 'look.js', 'check.js', 'view.js', 'pages.js', 'book.js', 'sync.js', 'file.js'];
+const NET = 'https://tiles.openfreemap.org https://routing.openstreetmap.de https://nominatim.openstreetmap.org https://*.wikipedia.org https://commons.wikimedia.org https://api.open-meteo.com https://archive-api.open-meteo.com';
 const Page = (() => {
   const own = [...document.querySelectorAll('script:not([type])')].map(s => s.textContent), css0 = [...document.querySelectorAll('style')].map(s => s.textContent);
   const parts = async () => { if (EMBED) return { css: css0[0], js: own }; const g = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.text(); }; const [c, j] = await Promise.all([Promise.all(CSS_F.map(g)), Promise.all(JS_F.map(g))]); return { css: c.join('\n'), js: j }; };
@@ -9,7 +9,7 @@ const Page = (() => {
   const make = async (T0, pw, hub) => {
     const T = { ...T0 }; ['req', 'warn', 'pub', 'rk', 'share', 'done', 'n'].forEach(k => delete T[k]); // 질문에 적은 답은 내보내지 않는다
     const P = await parts(), js = P.js.map(safe), box = hub ? await Lock.seal(T, hub.key, hub.salt) : pw ? await (async () => { const salt = Lock.salt(); return Lock.seal(T, await Lock.derive(pw, salt), salt); })() : T, title = pw || hub ? '여행 일정' : T.title;
-    const csp = `default-src 'none'; script-src ${(await Promise.all(js.map(sha))).map(h => `'sha256-${h}'`).join(' ')}; style-src 'unsafe-inline'; img-src data: blob: https://tiles.openfreemap.org; font-src data:; worker-src blob:; child-src blob:; connect-src blob: data: ${NET}${hub ? ' https://api.github.com' : ''}; form-action 'none'; base-uri 'none'`;
+    const csp = `default-src 'none'; script-src ${(await Promise.all(js.map(sha))).map(h => `'sha256-${h}'`).join(' ')}; style-src 'unsafe-inline'; img-src data: blob: https://tiles.openfreemap.org https://upload.wikimedia.org; frame-src https://www.google.com; font-src data:; worker-src blob:; child-src blob:; connect-src blob: data: ${NET}${hub ? ' https://api.github.com' : ''}; form-action 'none'; base-uri 'none'`;
     return `<!DOCTYPE html>\n<html lang="ko" data-trip="${esc(T.id)}"${hub ? ` data-hub="${esc(hub.o + '/' + hub.r)}"` : ''}><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><title>${esc(title)}</title><meta name="generator" content="trip-maker"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><style>${P.css.replace(/<\/style/gi, '<\\/style')}</style></head><body><section id="gate" hidden></section><div id="app" hidden></div><dialog id="dlg"></dialog><div id="toast" role="status" hidden></div><script type="application/json" id="trip">${JSON.stringify(box).replace(/</g, '\\u003c')}</script>${js.map(s => `<script>${s}</script>`).join('')}</body></html>`;
   };
   /* 저장한 HTML이나 JSON에서 여행을 꺼낸다 */

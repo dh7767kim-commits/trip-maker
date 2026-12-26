@@ -50,7 +50,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Install, sign-in and booking windows
+      - name: Install, sign-in and booking chat
         run: node desktop/test/windows.js
   # 배포판은 사람이 GitHub에서 Release를 게시했을 때만 파일을 붙인다
   attach:

@@ -1,8 +1,8 @@
 {
   "name": "trip-maker",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "private": true,
-  "description": "여행 지도 만들기 윈도우판",
+  "description": "Travel Maker 윈도우판",
   "author": "dh7767kim-commits",
   "main": "main.js",
   "scripts": {
@@ -44,7 +44,8 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "여행 지도 만들기",
+      "shortcutName": "Travel Maker",
+      "uninstallDisplayName": "Travel Maker",
       "artifactName": "trip-maker-setup.${ext}",
       "deleteAppDataOnUninstall": false
     },
