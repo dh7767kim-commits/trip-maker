@@ -1,0 +1,41 @@
+ok   install 
+ok   site opens 
+ok   bridge refuses without key 
+LOST page closed by itself
+12-27 09:50:11.835 I/lowmemorykiller(  133): lmkd data connection dropped
+12-27 09:50:11.835 I/lowmemorykiller(  133): closing lmkd data connection
+12-27 09:50:15.277 I/lowmemorykiller(  133): lmkd data connection established
+12-27 09:50:15.299 I/lowmemorykiller(  133): Using psi monitors for memory pressure detection
+12-27 09:50:15.299 I/lowmemorykiller(  133): Properties reinitilized
+12-27 09:50:15.299 I/lowmemorykiller( 5316): lmkd updated properties successfully
+12-27 09:50:15.300 I/lowmemorykiller(  133): lmkd data connection dropped
+12-27 09:50:15.300 I/lowmemorykiller(  133): closing lmkd data connection
+12-27 09:50:16.637 I/ActivityManager(  522): Process com.google.android.gms (pid 1427) has died: fg  BTOP
+12-27 09:50:16.667 I/ActivityManager(  522): Process com.google.android.gms.persistent (pid 1398) has died: fg  BTOP
+12-27 09:50:16.680 I/ActivityManager(  522): Killing 4877:io.github.dh7767kim.travelmaker/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+12-27 09:50:16.715 I/ActivityManager(  522): Killing 4936:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 900): isolated not needed
+--- again from the start
+ok   install 
+ok   site opens 
+ok   bridge refuses without key 
+ok   key handed to page 
+state {"on":true,"exact":true,"free":false,"next":0,"count":0}
+ok   notifications on 
+ok   exact alarms 
+ok   test notification 
+ok   clipboard 
+ok   trip makes alarms 24
+ok   file is saved 
+ok   file in downloads 
+ok   follows time zone +0900 -0500 14h
+ok   schedule 
+ok   alarm is set 
+process after kill: none
+ok   first alarm while closed and dozing 
+ok   second not early 
+ok   second alarm 
+ok   far alarm waits 
+ok   tap opens that page #book
+ok   opens offline 
+ok   no crash 
+all passed
