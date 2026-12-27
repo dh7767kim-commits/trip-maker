@@ -14,6 +14,7 @@ const thumb = id => {
 };
 /* 이 앱보다 먼저 따로 만든 여행 사이트는 형식이 달라 여기서 고치지 못한다. 목록에 두고 그 사이트를 연다 */
 const siteArt = '<svg viewBox="0 0 190 100" aria-hidden="true"><g class="ld no"><rect width="190" height="100"/></g><path d="M95 26c-10 0-18 8-18 18 0 13 18 32 18 32s18-19 18-32c0-10-8-18-18-18zm0 25a7 7 0 1 1 0-14 7 7 0 0 1 0 14z" fill="#8fd0c4"/></svg>';
+const openSite = s => window.desktop?.site ? desktop.site(s.url).then(ok => ok || siteForm(s), () => siteForm(s)) : siteForm(s);
 const siteForm = s => show(`<form method="dialog"><h2>${esc(s.n)}</h2><p>따로 만든 여행 사이트라서 그 사이트에서 열립니다. 비밀번호도 거기서 넣습니다. 고친 내용은 평소처럼 함께 보는 사람 모두에게 반영됩니다.</p><div class="bar"><button type="button" data-a="fno">닫기</button>${ext(s.url, '여행 사이트 열기', 'btn pri')}</div></form>`);
 const mark = n => document.querySelectorAll('#home [data-a=spot]').forEach(b => b.classList.toggle('now', b.dataset.id === n));
 const home = () => {
@@ -94,11 +95,11 @@ Object.assign(act, {
   join() {
     show(`<form method="dialog"><h2>링크로 여행 열기</h2><p>공유받은 여행 주소와 비밀번호를 넣으면 이 앱에서도 같이 고칠 수 있습니다.</p><label>여행 주소<input id="ju" placeholder="https://이름.github.io/trip-.../" autocapitalize="off" spellcheck="false"></label><p id="fe" class="err" role="alert"></p><div class="bar"><button type="button" data-a="fno">취소</button><button class="pri">다음</button></div></form>`, async () => {
       const m = $('ju').value.trim().match(/^(?:https:\/\/)?([a-z\d-]+)\.github\.io\/([\w.-]+)/i); if (!m) return 'https://이름.github.io/저장소/ 모양의 주소를 넣어 주세요.'; let b; try { b = await Sync.fetchBox(m[1], m[2]); } catch (e) { return e.status === 404 ? '이 주소에 함께 고치는 여행이 없습니다.' : '연결하지 못했습니다. 잠시 뒤 다시 해 보세요.'; }
-      if (!b?.lock) { const s = { id: `${m[1]}/${m[2]}`.toLowerCase(), url: `https://${m[1].toLowerCase()}.github.io/${m[2]}/`, n: await Sync.nameOf(m[1], m[2]) }; LS.set('sites', [...LS.get('sites', []).filter(x => x.id !== s.id), s]); home(); setTimeout(() => siteForm(s)); return; }
+      if (!b?.lock) { const s = { id: `${m[1]}/${m[2]}`.toLowerCase(), url: `https://${m[1].toLowerCase()}.github.io/${m[2]}/`, n: await Sync.nameOf(m[1], m[2]) }; LS.set('sites', [...LS.get('sites', []).filter(x => x.id !== s.id), s]); home(); setTimeout(() => openSite(s)); return; }
       $('home').hidden = true; gate(b, async (T0, key) => { const T = Fit.load(T0); if (!T) { home(); return toast('이 여행을 열 수 없습니다.'); } delete T.done; delete T.n; LS.set('gh:' + T.id, { o: m[1], r: m[2], url: `https://${m[1].toLowerCase()}.github.io/${m[2]}/`, at: Date.now(), lock: 1, sync: 1, salt: b.salt, k: await Lock.out(key) }); const mine = LS.get('base:' + T.id) && Fit.load(LS.get('trip:' + T.id)); D = mine || T; save(true); openTrip(D); relink(); });
     });
   },
-  site(b) { const s = by(LS.get('sites', []), b.dataset.id); if (s) siteForm(s); },
+  site(b) { const s = by(LS.get('sites', []), b.dataset.id); if (s) openSite(s); },
   nosite(b) { LS.set('sites', LS.get('sites', []).filter(x => x.id !== b.dataset.id)); home(); toast('목록에서 뺐습니다. 사이트는 그대로 있습니다.'); },
   async demo() { try { const J = await (await fetch('demo.json')).json(), t = Date.now() + 30 * 864e5, d = i => new Date(t + i * 864e5).toISOString().slice(0, 10); J.days.forEach((x, i) => x.date = d(i)); const T = Fit.trip(J, { where: '교토', a: d(0), b: d(1), n: 2, budget: 400000 }); if (typeof T === 'string') throw T; J.fly.options.forEach(o => { o.a = d(o.a); o.b = d(o.b); }); T.fly = Trav.fly(J.fly, d(0), d(1)); T.tr = Trav.tr(J.transit); finish(T); } catch (e) { console.warn(e); toast('예시를 불러오지 못했습니다.'); } },
   async inst() { if (!prompter) return; prompter.prompt(); await prompter.userChoice; prompter = null; $('inst').hidden = true; }
