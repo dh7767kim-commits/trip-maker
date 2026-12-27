@@ -18,7 +18,7 @@ const notes = () => sh('shell dumpsys notification --noredact', 1);
   const tok = await until(() => p.js('window.__t')); ok('key handed to page', tok); say('state', await p.js('TripApp.state(__t)'));
   const st = JSON.parse(await p.js('TripApp.state(__t)') || '{}'); ok('notifications on', st.on); ok('exact alarms', st.exact);
   await p.js('TripApp.test(__t)'); await wait(2); ok('test notification', /알림이 잘 옵니다/.test(notes()));
-  ok('clipboard', await p.js("(async()=>{await navigator.clipboard.writeText('가나다');return await navigator.clipboard.readText()})()") === '가나다');
+  ok('clipboard', await until(() => p.js("(async()=>{await navigator.clipboard.writeText('가나다');return await navigator.clipboard.readText()})()").then(v => v === '가나다'), 6));
   await p.js("document.querySelector('[data-a=demo]').click()"); await until(() => p.js("!document.getElementById('app').hidden && !document.getElementById('reveal')"), 60); await wait(4); shot('trip'); const s2 = JSON.parse(await p.js('TripApp.state(__t)')); ok('trip makes alarms', s2.count > 10 && s2.next > 0, s2.count); const id = await p.js('D.id'); await p.js('if (dlg.open) dlg.close()');
   ok('file is saved', await p.js("Droid.file('trip-test.html', '<b>가</b>', 'text/html')")); await wait(3); shot('share'); ok('file in downloads', /trip-test/.test(sh('shell ls /sdcard/Download', 1))); sh('shell input keyevent BACK'); await wait(2);
   /* 휴대폰을 뉴욕 시각으로 바꿔도 벽시계 시각대로 울려야 한다 */
@@ -30,7 +30,7 @@ const notes = () => sh('shell dumpsys notification --noredact', 1);
   sh('shell input keyevent WAKEUP'); sh('shell wm dismiss-keyguard', 1); sh('shell cmd statusbar expand-notifications'); await wait(3); shot('shade'); let hit = '';
   /* 묶여 있으면 첫 번은 펼쳐지기만 한다 */
   for (let i = 0; i < 3 && hit !== '#book'; i++) {
-    sh('shell uiautomator dump /sdcard/u.xml', 1); if (!i && api >= 36) { const g = sh('shell cat /sdcard/u.xml', 1).match(/text="ALARM-TWO[^"]*"[^>]*bounds="\[(\d+),(\d+)\]/); if (g) { sh(`shell input swipe ${+g[1] + 200} ${g[2]} ${+g[1] + 200} ${+g[2] + 700} 600`); await wait(3); shot('open'); sh('shell uiautomator dump /sdcard/u.xml', 1); } } const m = sh('shell cat /sdcard/u.xml', 1).match(/text="ALARM-TWO[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (!m) { say('not in shade', i); break; }
+    sh('shell uiautomator dump /sdcard/u.xml', 1); const m = sh('shell cat /sdcard/u.xml', 1).match(/text="ALARM-TWO[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (!m) { say('not in shade', i); break; }
     sh(`shell input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`); await wait(7); if (!sh('shell dumpsys activity activities | grep -i ResumedActivity', 1).includes(P)) continue; p = await page(); hit = await until(async () => (await p.js("location.hash === '#plan' && document.querySelector('#days [aria-pressed=true]')?.dataset.day === '1'")) && '#book', 15) || 'wrong ' + await p.js('location.href'); p.close();
   }
   shot('tapped'); ok('tap opens that page', hit === '#book', hit);
