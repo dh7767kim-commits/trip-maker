@@ -99,5 +99,7 @@ const Sync = (() => {
   const fetchBox = async (o, r) => dec((await req('/contents/trip.json?ref=data', { c: { o, r } })).content);
   const saved = hooks.saved; hooks.saved = () => { saved(); later(); };
   document.addEventListener('visibilitychange', () => { if (C && (!document.hidden || dirty())) now(); }); addEventListener('online', () => now()); addEventListener('beforeunload', e => { if (C && !window.desktop && navigator.onLine && (own() || D.rk) && (busy && sent.some(p => !p.num) || dirty())) e.preventDefault(); });
-  return { start, stop, now, meta, seed, checkRk, open, fetchBox, merge, fold, apply, get on() { return !!C; }, get waiting() { return wait.length; }, get clean() { return !dirty() && !sent.length; }, idle: async () => { for (let i = 0; i < 80 && busy; i++) await new Promise(r => setTimeout(r, 250)); await now(); } };
+  /* 이 앱으로 만들지 않은 여행 사이트의 이름 */
+  const nameOf = async (o, r) => { try { const t = new TextDecoder().decode(Lock.un((await req('/contents/index.html', { c: { o, r } })).content.replace(/\s/g, ''))).match(/<title>([^<]{1,80})<\/title>/i); return t?.[1].trim() || r; } catch { return r; } };
+  return { start, stop, now, meta, seed, checkRk, open, fetchBox, nameOf, merge, fold, apply, get on() { return !!C; }, get waiting() { return wait.length; }, get clean() { return !dirty() && !sent.length; }, idle: async () => { for (let i = 0; i < 80 && busy; i++) await new Promise(r => setTimeout(r, 250)); await now(); } };
 })();
