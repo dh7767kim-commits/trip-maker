@@ -1,5 +1,5 @@
 /* 공통: 상태, 저장, 입력창, 암호화, 지도 자료 */
-const VER = '1.6.1'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
+const VER = '1.7.0'; // desktop/package.json과 같은 번호. 다르면 npm test가 실패한다
 const $ = id => document.getElementById(id), hm = Engine.hm, clone = x => JSON.parse(JSON.stringify(x));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COL = ['#3a5be0', '#c9305f', '#0a7f76', '#8b45d6', '#b4500f', '#0878a8', '#a62a9c', '#4c7d1f', '#4a5a8c', '#7a5138'], col = i => COL[i % COL.length];
@@ -14,7 +14,7 @@ const gmap = s => 'https://www.google.com/maps/search/?api=1&query=' + encodeURI
 const LS = { get(k, d = null) { try { const v = localStorage.getItem('tp:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { v == null ? localStorage.removeItem('tp:' + k) : localStorage.setItem('tp:' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const SS = { get(k) { try { return sessionStorage.getItem('tp:' + k) || ''; } catch { return ''; } }, set(k, v) { try { v ? sessionStorage.setItem('tp:' + k, v) : sessionStorage.removeItem('tp:' + k); } catch { } } };
 const EMBED = $('trip')?.type === 'application/json'; // 내보낸 여행 페이지로 열렸는가
-const verName = () => `${EMBED ? '공유 페이지' : window.desktop ? 'PC 앱' : '웹'} 버전 ${VER}`;
+const verName = () => `${EMBED ? '공유 페이지' : window.desktop ? 'PC 앱' : window.TripApp ? '안드로이드 앱' : '웹'} 버전 ${VER}`;
 let D = null, days = [], plan = [], sims = [], undo = [];
 const hooks = { render() { }, saved() { } }, act = {};
 
@@ -33,12 +33,12 @@ const calc = () => { Engine.roads = D.roads ||= {}; ({ days, plan, sims } = simO
 const back = v => v.map(p => p.map(s => s.slot ? { id: s.id, slot: 1, k: 'stay', d: s.d, ...(s.at ? { at: s.at } : {}), ...(s.w ? { w: s.w } : {}), ...(s.via ? { via: s.via } : {}), ...(s.tm ? { tm: s.tm } : {}), ...(s.line ? { line: s.line } : {}), ...(s.pv ? { pv: s.pv } : {}), note: s.note || '' } : s));
 const keepName = () => (EMBED ? 'x:' : 'trip:') + D.id;
 /* quiet: 도로 경로처럼 사용자가 고치지 않은 것을 저장할 때 */
-const save = quiet => { if (!quiet) D.at = Date.now(); const ok = Lock.key ? (Lock.seal(D, Lock.key, Lock.sl).then(x => LS.set(keepName(), x)), true) : LS.set(keepName(), D); if (!EMBED) { const L = LS.get('list', []).filter(x => x.id !== D.id); L.unshift({ id: D.id, title: D.title, a: D.days[0].date, b: D.days.at(-1).date, at: D.at }); LS.set('list', L); } if (!ok) toast('이 기기에 저장하지 못했습니다. HTML로 저장해 두세요.'); if (!quiet) hooks.saved(); };
+const save = quiet => { if (!quiet) D.at = Date.now(); const ok = Lock.key ? (Lock.seal(D, Lock.key, Lock.sl).then(x => LS.set(keepName(), x)), true) : LS.set(keepName(), D); if (!EMBED) { const L = LS.get('list', []).filter(x => x.id !== D.id); L.unshift({ id: D.id, title: D.title, a: D.days[0].date, b: D.days.at(-1).date, at: D.at }); LS.set('list', L); } if (!ok) toast('이 기기에 저장하지 못했습니다. HTML로 저장해 두세요.'); if (!quiet) hooks.saved(); hooks.kept?.(); };
 const edit = (fn, t) => { const had = new Set(D.plan.flat().map(s => s.id)); undo.push(JSON.stringify(D)); if (undo.length > 30) undo.shift(); fn(D); D.plan = D.plan.map(p => p.map(s => had.has(s.id) || s.nt !== undefined ? s : { ...s, nt: Date.now() })); calc(); save(); hooks.render(); Roads.later(); if (t) toast(t, true); };
 act.undo = () => { if (!undo.length) return; const r = D.roads; D = JSON.parse(undo.pop()); D.roads = { ...r, ...D.roads }; $('toast').hidden = true; calc(); save(); hooks.render(); };
 let tt; const toast = (t, u) => { const e = $('toast'); e.innerHTML = `<span>${esc(t)}</span>${u ? '<button data-a="undo">되돌리기</button>' : ''}`; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 7000); };
 const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; (document.querySelector('dialog[open]') || document.body).append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } };
-const down = (name, text, type = 'text/html') => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
+const down = (name, text, type = 'text/html') => { if (window.Droid?.file(name, text, type)) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
 
 /* ---------- 입력창 ---------- */
 const dlg = $('dlg'); let onOk = null, onDel = null;

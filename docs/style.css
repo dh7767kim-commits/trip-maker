@@ -206,3 +206,9 @@ a.way{text-decoration:none;color:var(--ink);background:var(--fill)}a.way.pri{bac
 .hr{display:flex;align-items:center;justify-content:space-between;gap:12px}.nms{display:grid;gap:8px;margin:12px 0}.nms div{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:8px;align-items:center}.nms label{margin:0}
 .nms+.ed{margin-bottom:8px}
 .ev{margin:6px 0;font-size:14px;line-height:1.5}.ev p{margin:3px 0}.ev .tag{margin-left:0}
+/* 후보 고르기 */
+.only{display:inline-block;font-size:13px;font-weight:700;border-radius:4px;padding:1px 6px;margin-left:5px;background:var(--bad);color:var(--bg)}.cnt,.ky{display:inline-block;font-size:13px;color:var(--sub);margin-left:6px}.cnt{color:var(--acc);font-weight:600}
+.als{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}.als h3{margin:0;font-size:16px}.als>p{margin:0}
+.al{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.al.on{border:2px solid var(--ok)}.al.sh strong{color:var(--sub)}.sc{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;font-variant-numeric:tabular-nums}.why{font-size:14px;color:var(--bad);font-weight:600}
+.dc{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--ok);font-weight:600}.dc .x{color:var(--bad)}.ab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:2px}.ab a{font-size:14px}
+.eh{margin:22px 0 2px;font-size:17px}.em{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-weight:400;padding:9px 0 9px 8px;box-shadow:inset 3px 0 var(--c);white-space:normal}.em:hover{background:var(--soft)}.em small{display:block;color:var(--sub);font-size:13px;font-weight:400}.em b{font-weight:600}.eu{padding-left:18px;margin:6px 0}.eu li{margin:5px 0}
