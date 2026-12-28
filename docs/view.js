@@ -2,7 +2,9 @@
 const SHELL = `<div id="bg" aria-hidden="true"></div><header id="top"><h1 id="title"></h1><nav id="nav" aria-label="메뉴"></nav><div class="tools"><button id="sync" data-a="sync" hidden></button><button id="home-b" data-a="home">내 여행</button><button id="share" class="pri" data-a="share">저장·공유</button></div></header>
 <section id="sched"><nav id="days" aria-label="날짜 고르기"></nav><div id="mapbox"><div id="map" aria-label="지도"></div><div id="play"><p id="now"></p><button id="go" class="pri">재생</button><input id="time" type="range" min="0" max="1" step="any" value="0" aria-label="시각"><button id="fast" class="ed" aria-label="재생 속도">1배</button></div></div><main id="side"></main><aside id="card" aria-label="장소 정보" hidden></aside></section><main id="page" hidden></main>`;
 const PAGES = [['plan', '일정·지도'], ['move', '교통'], ['stay', '숙소'], ['book', '예약'], ['money', '지출·정산'], ['food', '관광·맛집'], ['shop', '쇼핑'], ['prep', '준비물'], ['ai', 'AI로 고치기']];
-const NEW = '<span class="new">NEW</span>', isNew = s => s.nt && Date.now() - s.nt < 7 * 864e5;
+/* 새로 들어온 장소의 NEW. 이 기기에서 장소를 열어 보면 사라지고, 안 봐도 7일 뒤에는 사라진다 */
+const fresh = s => s.nt && Date.now() - s.nt < 7 * 864e5, isNew = s => fresh(s) && LS.get('seen', {})[s.id] !== s.nt, NEW = '<span class="new">NEW</span>';
+const saw = s => { if (s && isNew(s)) LS.set('seen', { ...Object.fromEntries(Object.entries(LS.get('seen', {})).filter(([, t]) => Date.now() - t < 7 * 864e5)), [s.id]: s.nt }); };
 let page = 'plan';
 const Sched = (() => {
   let side, map, sel = -1, open = null, mode = 'plan', draft = null, opts = [], picking = false, routes, pins, extra, land, marks = [], car = null, tick = 0;
@@ -117,7 +119,7 @@ $('go').onclick = () => tick ? stop() : play(); $('fast').onclick = () => { fast
   const cur = () => plan[sel]?.find(x => x.id === open);
   const go = i => { sel = i; open = null; mode = 'plan'; draft = null; extra.clearLayers(); if (page !== 'plan') { page = 'plan'; frame(); } render(); side.scrollTop = 0; side.classList.remove('in'); void side.offsetWidth; side.classList.add('in'); };
   const openStop = id => { open = open === id ? null : id; mode = 'plan'; render(false); const s = cur(); if (s) { look({ k: 'stay', s }, true); if (innerWidth > 760) act.pic(); /* 좁은 화면에서는 카드가 고치기 화면을 덮으므로 눌렀을 때만 연다 */ $('s-' + id)?.scrollIntoView({ block: 'nearest' }); } };
-  const render = fit => { if (!map) init(); if (sel >= days.length) sel = -1; tabs(); side.innerHTML = (mode === 'plan' ? '<div class="bgp"><p class="bgc"></p></div>' : '') + (mode === 'add' ? addView() : mode === 'draft' ? draftView() : sel < 0 ? overview() : dayView()); Look.bg(sel < 0 ? plan.flat() : plan[sel]); drawMap(fit); setRange(); const n = $('days'), b = n.querySelector('[aria-pressed=true]'); if (b) n.scrollLeft = b.offsetLeft - n.offsetLeft - n.clientWidth / 2 + b.clientWidth / 2; };
+  const render = fit => { if (!map) init(); if (sel >= days.length) sel = -1; saw(cur()); tabs(); side.innerHTML = (mode === 'plan' ? '<div class="bgp"><p class="bgc"></p></div>' : '') + (mode === 'add' ? addView() : mode === 'draft' ? draftView() : sel < 0 ? overview() : dayView()); Look.bg(sel < 0 ? plan.flat() : plan[sel]); drawMap(fit); setRange(); const n = $('days'), b = n.querySelector('[aria-pressed=true]'); if (b) n.scrollLeft = b.offsetLeft - n.offsetLeft - n.clientWidth / 2 + b.clientWidth / 2; };
   const shift = v => { const i = plan[sel].findIndex(x => x.id === open), j = i + v; if (j < 0 || j >= plan[sel].length) return; commit(() => { const p = plan[sel];[p[i], p[j]] = [p[j], p[i]]; }); };
   const sortDays = L => { let a = 0, b = 0; const N = plan.map((p, i) => L.includes(i) ? Engine.order(days[i], p) : p); L.forEach(i => { a += sims[i].move; b += Engine.sim(days[i], N[i]).move; }); if (N.every((p, i) => p === plan[i])) return toast('이미 가장 좋은 순서입니다.'); commit(() => plan = N, `순서를 바꿨습니다. 이동 ${dur(a)}에서 ${dur(b)}(으)로 바뀝니다.`); };
   Object.assign(act, {
